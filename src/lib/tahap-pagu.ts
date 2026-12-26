@@ -106,3 +106,39 @@ export function tahapWorkflowState(
     })),
   };
 }
+
+/**
+ * Tahun yang ditampilkan di daftar usulan: tahun dari URL (?tahun=2027) bila
+ * memang ada usulannya, selain itu tahun terbaru. `years` terurut menurun.
+ */
+export function pilihTahun(
+  years: number[],
+  param: string | null,
+): number | null {
+  const diminta = Number(param);
+  return years.includes(diminta) ? diminta : (years[0] ?? null);
+}
+
+export interface UsulanUrutan {
+  satker_id: string | null;
+  tahun_anggaran: number;
+  tahap_pagu: string | null;
+}
+
+/**
+ * Apakah ada tahap SETELAH usulan ini pada satker + tahun yang SAMA? Bila ya,
+ * usulan ini belum boleh dihapus (aturan yang sama dengan deleteUsulanAction).
+ */
+export function punyaTahapSetelahnya(
+  u: UsulanUrutan,
+  semua: UsulanUrutan[],
+): boolean {
+  const idx = TAHAP_ORDER.indexOf(u.tahap_pagu as TahapPagu);
+  if (idx < 0) return false;
+  return semua.some(
+    (x) =>
+      x.satker_id === u.satker_id &&
+      x.tahun_anggaran === u.tahun_anggaran &&
+      TAHAP_ORDER.indexOf(x.tahap_pagu as TahapPagu) > idx,
+  );
+}

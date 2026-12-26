@@ -101,7 +101,7 @@ export default async function Page({
       {/* Satu baris: tombol kembali (kiri) + judul RUH Belanja & tahap pagu (kanan, di bawah toggle tema) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          href="/penganggaran"
+          href={`/penganggaran?tahun=${header.tahun_anggaran}`}
           className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/20"
         >
           <ArrowLeft className="size-4" /> Kembali ke daftar usulan
