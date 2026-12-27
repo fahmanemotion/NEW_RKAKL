@@ -19,9 +19,11 @@ import {
   TotalCard,
   type UsulanRingkas,
 } from "@/components/dashboard/ringkasan";
+import { Pagination } from "@/components/ui/pagination";
 import { createClient } from "@/lib/supabase";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { fmtN } from "@/lib/constants";
+import { ambilHalaman } from "@/lib/paginasi";
 import { TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
 import type { UsulanStruktur } from "@/types/database";
 import {
@@ -33,6 +35,7 @@ import {
 export type { UsulanRingkas };
 
 const ALL = "__all__";
+const BARIS_PER_HALAMAN = 25;
 
 function KategoriChip({ k }: { k: string }) {
   return (
@@ -230,7 +233,27 @@ export function DashboardClient({
     });
   }, [akunRows, fProg, fKro, fRo, fKomponen, fAkun, fSumber, fKategori, q]);
 
+  // Ringkasan & total selalu dari SELURUH hasil filter, bukan halaman aktif.
   const sum = React.useMemo(() => summarize(filtered), [filtered]);
+
+  // ── Halaman tabel ────────────────────────────────────────────────────────
+  const [halaman, setHalaman] = React.useState(1);
+  const tabelRef = React.useRef<HTMLDivElement>(null);
+  // Hasil filter berganti → kembali ke halaman 1 (disetel saat render agar
+  // halaman lama tidak sempat berkedip).
+  const [hasilLama, setHasilLama] = React.useState(filtered);
+  if (hasilLama !== filtered) {
+    setHasilLama(filtered);
+    setHalaman(1);
+  }
+  const hal = React.useMemo(
+    () => ambilHalaman(filtered, halaman, BARIS_PER_HALAMAN),
+    [filtered, halaman],
+  );
+  const keHalaman = (n: number) => {
+    setHalaman(n);
+    tabelRef.current?.scrollTo({ top: 0 });
+  };
 
   // ── Expand baris ─────────────────────────────────────────────────────────
   const [openIds, setOpenIds] = React.useState<Set<string>>(new Set());
@@ -348,7 +371,7 @@ export function DashboardClient({
             </div>
 
             {/* Tabel */}
-            <div className="max-h-[62vh] overflow-auto px-3 pb-3">
+            <div ref={tabelRef} className="max-h-[62vh] overflow-auto px-3 pb-3">
               <table className="data-table text-sm">
                 <thead>
                   <tr>
@@ -390,7 +413,7 @@ export function DashboardClient({
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((r) => {
+                    hal.isi.map((r) => {
                       const open = openIds.has(r.id);
                       const hasDetails = r.details.length > 0;
                       return (
@@ -470,6 +493,14 @@ export function DashboardClient({
                 </tbody>
               </table>
             </div>
+            {!loading && !loadErr && filtered.length > 0 && (
+              <Pagination
+                info={hal}
+                total={filtered.length}
+                onChange={keHalaman}
+                label="Halaman daftar usulan kegiatan"
+              />
+            )}
           </Card>
         </>
       )}
