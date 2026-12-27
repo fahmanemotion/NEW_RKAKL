@@ -11,7 +11,6 @@ import {
   Copy,
   ClipboardPaste,
   Rows3,
-  Ruler,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { Button, Card, Select } from "@/components/ui";
@@ -20,7 +19,6 @@ import { toolbarActions, PASTE_TARGETS, type ToolbarAction } from "@/lib/toolbar
 import { fmtN, isKodeOperasional, type Level } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { TAHAP_LABEL, type TahapPagu } from "@/lib/tahap-pagu";
-import { volumeKosong } from "@/lib/salin-volume";
 import { usePenganggaran } from "@/store/penganggaran";
 import { usePresenceSetter } from "@/components/shell/presence";
 import {
@@ -54,7 +52,6 @@ import { KomponenVolForm } from "./komponen-vol-form";
 import { HeaderForm } from "./header-form";
 import { KroFilterModal, type KroOption } from "./kro-filter-modal";
 import { KroIzinPanel } from "./kro-izin-panel";
-import { SalinVolumeModal } from "./salin-volume-modal";
 import { useKroKlaim } from "./use-kro-klaim";
 import { DetailForm, type DetailValues } from "./detail-form";
 import type { RefRow, RefQuery } from "@/lib/penganggaran-api";
@@ -399,20 +396,6 @@ export function PenganggaranClient({
     } finally {
       setCopying(false);
     }
-  }
-
-  // Komponen tanpa volume di KRO yang sedang saya buka → tawarkan salin volume.
-  const [salinVolume, setSalinVolume] = React.useState(false);
-  const [pesanVolume, setPesanVolume] = React.useState<string | null>(null);
-  React.useEffect(() => setPesanVolume(null), [visibleKros]);
-  const jumlahVolumeKosong = React.useMemo(
-    () => (visibleKros.size ? filterByKros(rows, visibleKros).filter(volumeKosong).length : 0),
-    [rows, visibleKros],
-  );
-  async function onVolumeTersalin(terisi: number) {
-    setSalinVolume(false);
-    setPesanVolume(`${terisi} volume komponen terisi.`);
-    await refresh().catch(() => {});
   }
 
   // Program & Kegiatan kini node nyata di pohon. Untuk usulan LAMA (belum punya
@@ -1423,23 +1406,6 @@ export function PenganggaranClient({
             <Rows3 className="size-4" />
             {visibleKros.size} KRO dipilih
           </Button>
-          {me.bolehUbah && jumlahVolumeKosong > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              disabled={isFinal}
-              title={isFinal ? "Usulan sudah Final. Klik Buka Final dulu." : "Isi volume yang masih kosong dari tahap atau tahun lain"}
-              onClick={() => setSalinVolume(true)}
-            >
-              <Ruler className="size-4" /> Salin volume ({jumlahVolumeKosong} kosong)
-            </Button>
-          )}
-          {pesanVolume && (
-            <span role="status" className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="size-3.5" /> {pesanVolume}
-            </span>
-          )}
           <span className="ml-auto text-muted-foreground">
             {visibleKros.size > 0 && (
               <span className="mr-3 italic">Klik 2× Komponen untuk buka rincian</span>
@@ -1550,15 +1516,6 @@ export function PenganggaranClient({
         onBatal={kro.batal}
         onClose={() => setKroModalOpen(false)}
       />
-      {salinVolume && !kroModalTampil && (
-        <SalinVolumeModal
-          usulanId={header.id}
-          rows={rows}
-          kros={visibleKros}
-          onClose={() => setSalinVolume(false)}
-          onSelesai={onVolumeTersalin}
-        />
-      )}
       <KroIzinPanel
         masuk={kro.masuk}
         hilang={kro.hilang}
