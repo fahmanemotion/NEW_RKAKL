@@ -1,11 +1,12 @@
 "use client";
 import * as React from "react";
-import { FileText, Download, Loader2, Inbox, ChevronRight, ChevronsUpDown, Check, Search, Pencil, Eye, Save } from "lucide-react";
+import { FileText, FolderDown, Download, Loader2, Inbox, ChevronRight, ChevronsUpDown, Check, Search, Pencil, Eye, Save } from "lucide-react";
 import { Button, Card, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { listTorKomponen, buildTorForKomponen, type TorKomponenItem } from "@/lib/tor-data";
 import { saveTorTemplateForUsulan, listIndeksPustaka, type IndeksPustaka } from "@/lib/tor-isi-api";
-import { cocokkanBank } from "@/lib/tor-cocok";
+import { cocokkanBank, statusTor, type StatusTor } from "@/lib/tor-cocok";
+import { buatZipTor } from "@/lib/tor-massal";
 import { generateTorDocx, downloadBlob } from "@/lib/tor-generate";
 import { TorEditor } from "@/components/laporan/tor-editor";
 import { TorPreviewModal } from "@/components/laporan/tor-preview";
@@ -129,28 +130,30 @@ function SearchCombo({
   );
 }
 
-/** Ketersediaan naskah pustaka untuk sebuah komponen. */
-function LabelPustaka({ cocok }: { cocok: ReturnType<typeof cocokkanBank<IndeksPustaka>> }) {
-  if (!cocok) return null;
-  const { baris, cara } = cocok;
-  const periksa = baris.status === "periksa" || cara === "mirip";
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
-        periksa
-          ? "bg-peach-100 text-peach-800 dark:bg-peach-900/40 dark:text-peach-200"
-          : "bg-brand-100 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300",
-      )}
-      title={
-        (cara === "mirip" ? `Judulnya mirip dengan “${baris.komponen_nama}” di pustaka. ` : "") +
-        (periksa ? "Narasinya terisi otomatis saat Isi dibuka, tetapi perlu diperiksa dulu." : "Narasinya terisi otomatis dari pustaka saat Isi dibuka.")
-      }
-    >
-      {periksa ? "ada naskah, periksa" : "ada naskah"}
-    </span>
-  );
-}
+const STATUS: Record<StatusTor, { label: string; warna: string; arti: string }> = {
+  sendiri: {
+    label: "Diisi sendiri",
+    warna: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200",
+    arti: "Narasinya sudah disimpan pada usulan ini.",
+  },
+  siap: {
+    label: "Siap",
+    warna: "bg-brand-100 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300",
+    arti: "Narasinya diambil otomatis dari pustaka.",
+  },
+  periksa: {
+    label: "Perlu diperiksa",
+    warna: "bg-peach-100 text-peach-800 dark:bg-peach-900/40 dark:text-peach-200",
+    arti: "Narasinya diambil otomatis, tetapi ada bagian yang perlu Anda baca. Buka Isi, sesuaikan, lalu Simpan.",
+  },
+  kosong: {
+    label: "Belum ada narasi",
+    warna: "bg-muted text-muted-foreground",
+    arti: "Buka Isi untuk menyalin dari naskah yang mirip atau menulis sendiri.",
+  },
+};
+type Saring = "" | "siap" | "periksa" | "kosong";
+const kelompok = (s: StatusTor): Saring => (s === "sendiri" ? "siap" : s);
 
 export interface TorUsulanOpt {
   id: string;
@@ -174,6 +177,8 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
   const [savingTmpl, setSavingTmpl] = React.useState(false);
   const [tmplMsg, setTmplMsg] = React.useState<string | null>(null);
   const [pustaka, setPustaka] = React.useState<IndeksPustaka[]>([]);
+  const [saring, setSaring] = React.useState<Saring>("");
+  const [massal, setMassal] = React.useState<{ n: number; total: number } | null>(null);
 
   const refreshTmplKeys = React.useCallback(() => {
     listIndeksPustaka().then(setPustaka).catch(() => {});
@@ -206,12 +211,12 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
       );
       setTmplMsg(
         saved > 0
-          ? `${saved} komponen tersimpan sebagai template — bisa dipakai ulang di PAGU/tahun berikutnya.`
+          ? `${saved} narasi tersimpan sebagai acuan di Referensi → NARASI TOR.`
           : "Belum ada narasi terisi untuk disimpan. Klik “Isi” pada komponen dan simpan narasinya dulu.",
       );
       refreshTmplKeys();
     } catch (e) {
-      setErr("Gagal menyimpan template: " + (e as Error).message);
+      setErr("Gagal menyimpan acuan: " + (e as Error).message);
     } finally {
       setSavingTmpl(false);
     }
@@ -227,6 +232,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setErr(null);
     setKroFilter("");
     setKompFilter("");
+    setSaring("");
     setTmplMsg(null);
     listTorKomponen(usulanId)
       .then((rows) => {
@@ -267,9 +273,12 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     }
   }
 
-  // Naskah pustaka yang cocok untuk tiap komponen (kode dulu, baru nama).
-  const cocok = React.useMemo(
-    () => new Map(items.map((it) => [it.id, cocokkanBank(pustaka, { kode: it.kodeLengkap, nama: it.uraian })])),
+  // Keadaan tiap komponen: narasi milik usulan ini, atau naskah pustaka yang cocok.
+  const status = React.useMemo(
+    () =>
+      new Map(
+        items.map((it) => [it.id, statusTor(it.terisi, cocokkanBank(pustaka, { kode: it.kodeLengkap, nama: it.uraian }))]),
+      ),
     [items, pustaka],
   );
 
@@ -291,14 +300,36 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     [items, kroFilter],
   );
 
-  // Daftar TOR akhir = tersaring oleh KRO + Komponen.
-  const filtered = React.useMemo(
+  // Tersaring oleh KRO + Komponen; jumlah per status dihitung dari sini.
+  const terpilih = React.useMemo(
     () =>
       items.filter(
         (it) => (!kroFilter || it.kroId === kroFilter) && (!kompFilter || it.id === kompFilter),
       ),
     [items, kroFilter, kompFilter],
   );
+  const jumlah = { "": terpilih.length, siap: 0, periksa: 0, kosong: 0 };
+  for (const it of terpilih) jumlah[kelompok(status.get(it.id)!)]++;
+  const filtered = terpilih.filter((it) => !saring || kelompok(status.get(it.id)!) === saring);
+  const bisaDibuat = filtered.filter((it) => status.get(it.id) !== "kosong");
+
+  async function onUnduhSemua() {
+    const u = usulanList.find((x) => x.id === usulanId);
+    setMassal({ n: 0, total: bisaDibuat.length });
+    setErr(null);
+    try {
+      const zip = await buatZipTor(
+        usulanId,
+        bisaDibuat.map((it) => ({ id: it.id, periksa: status.get(it.id) === "periksa" })),
+        (n) => setMassal({ n, total: bisaDibuat.length }),
+      );
+      downloadBlob(zip, `TOR_${u?.tahun ?? ""}_${u?.tahap ?? ""}.zip`);
+    } catch (e) {
+      setErr("Gagal membuat TOR: " + (e as Error).message);
+    } finally {
+      setMassal(null);
+    }
+  }
 
   return (
     <Card className="p-6">
@@ -309,7 +340,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         <div>
           <h2 className="text-base font-semibold">Cetak TOR / KAK per Komponen</h2>
           <p className="text-xs text-muted-foreground">
-            Menghasilkan dokumen Word (hal. 1–2: sampul &amp; tabel identitas) otomatis per komponen.
+            Dokumen Word lengkap: narasi dari pustaka, angka dan sumber dana dari kertas kerja.
           </p>
         </div>
       </div>
@@ -325,24 +356,6 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
           ))}
         </Select>
       </label>
-
-      {items.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3">
-          <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={onSaveTemplate} disabled={savingTmpl}>
-            {savingTmpl ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            Simpan sebagai Template
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            Opsional — <strong>menimpa</strong> pustaka di Referensi → NARASI TOR dengan narasi usulan ini,
-            agar dipakai ulang pada PAGU/tahun berikutnya. Menyimpan narasi biasa tidak mengubah pustaka.
-          </span>
-          {tmplMsg && (
-            <span className="w-full text-xs font-medium text-emerald-700 dark:text-emerald-400 sm:ml-auto sm:w-auto">
-              {tmplMsg}
-            </span>
-          )}
-        </div>
-      )}
 
       {items.length > 0 && (
         <div className="mb-3 grid gap-3 sm:grid-cols-2">
@@ -373,6 +386,40 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         </div>
       )}
 
+      {items.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["", "Semua"],
+              ["siap", "Siap"],
+              ["periksa", "Perlu diperiksa"],
+              ["kosong", "Belum ada narasi"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={saring === id}
+              onClick={() => setSaring(id)}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                saring === id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {label} <span className="tabular-nums">{jumlah[id]}</span>
+            </button>
+          ))}
+          <Button className="w-full sm:ml-auto sm:w-auto" onClick={onUnduhSemua} disabled={!!massal || bisaDibuat.length === 0}>
+            {massal ? <Loader2 className="animate-spin" /> : <FolderDown />}
+            <span className="tabular-nums" aria-live="polite">
+              {massal ? `Membuat ${massal.n} / ${massal.total}` : bisaDibuat.length ? `Unduh ${bisaDibuat.length} TOR (ZIP)` : "Unduh TOR (ZIP)"}
+            </span>
+          </Button>
+        </div>
+      )}
+
       {err && <p className="mb-2 text-xs text-destructive">{err}</p>}
 
       <div className="rounded-xl border border-border">
@@ -388,12 +435,25 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         ) : (
           <ul className="max-h-80 divide-y divide-border overflow-y-auto">
             {filtered.map((k) => (
-              <li key={k.id} className="flex items-center gap-2 px-3 py-1.5">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[13px]">
+              <li key={k.id} className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap sm:py-1.5">
+                <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] sm:flex-nowrap">
                     <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">{k.kode}</span>
-                    <span className="truncate font-medium">{k.uraian}</span>
-                    <LabelPustaka cocok={cocok.get(k.id) ?? null} />
+                    <span className="min-w-0 font-medium sm:truncate">{k.uraian}</span>
+                    <span
+                      className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none", STATUS[status.get(k.id)!].warna)}
+                      title={STATUS[status.get(k.id)!].arti}
+                    >
+                      {STATUS[status.get(k.id)!].label}
+                    </span>
+                    {!k.volume && (
+                      <span
+                        className="shrink-0 text-[10px] font-medium text-peach-700 dark:text-peach-300"
+                        title="Isi volume komponen di Penganggaran. Selama kosong, volume pada TOR tampil sebagai ……"
+                      >
+                        volume kosong
+                      </span>
+                    )}
                   </div>
                   {(k.kroUraian || k.roUraian) && (
                     <div className="flex items-center gap-1 truncate text-[10px] leading-tight text-muted-foreground">
@@ -440,14 +500,29 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         <p className="mt-1.5 text-[11px] text-muted-foreground">{filtered.length} komponen ditampilkan.</p>
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Catatan: hal. 1–2 otomatis. Klik <span className="font-medium">Isi</span> untuk mengetik narasi tiap bagian,
-        mengatur matriks Kurun Waktu, dan memilih sumber dana (RM/BLU) sebelum mengunduh TOR.
+        TOR berstatus Siap bisa langsung diunduh. Klik <span className="font-medium">Isi</span> hanya bila ingin mengubah
+        narasi, jadwal, atau sumber dananya untuk usulan ini.
       </p>
+      {items.some((it) => it.terisi) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <Button size="sm" variant="outline" className="shrink-0" onClick={onSaveTemplate} disabled={savingTmpl}>
+            {savingTmpl ? <Loader2 className="animate-spin" /> : <Save />}
+            Jadikan acuan tahun berikutnya
+          </Button>
+          <span className="w-full text-xs text-muted-foreground sm:w-auto sm:min-w-0 sm:flex-1">
+            {tmplMsg ?? "Menyalin narasi yang Anda isi sendiri ke Referensi → NARASI TOR dan menimpa naskah lamanya."}
+          </span>
+        </div>
+      )}
       <TorEditor
         open={!!editKomp}
         onClose={() => setEditKomp(null)}
         usulanId={usulanId}
         komponen={editKomp}
+        pustaka={pustaka}
+        onSaved={(id, terisi, sumberDana) =>
+          setItems((s) => s.map((it) => (it.id === id ? { ...it, terisi, sumberDana } : it)))
+        }
       />
       <TorPreviewModal
         open={!!preview}

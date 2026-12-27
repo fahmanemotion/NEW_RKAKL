@@ -454,7 +454,10 @@ function uraiIdentitas(blok: Blok[]): { identitas: IdentitasTor; volume: number 
   for (const b of blok)
     if (b.jenis === "t")
       for (const r of b.baris) {
-        const sel = r.map((c) => c.teks.replace(RE_PETUNJUK, " ").replace(/\s+/g, " ").trim()).filter((x) => x && x !== ":");
+        const sel = r
+          // Sebagian petunjuk kehilangan salah satu kurungnya: "[diisikan … pada Renstra Indeks …".
+          .map((c) => c.teks.replace(RE_PETUNJUK, " ").replace(/\[?\s*diisikan\b.*?\b(?:Renstra|RSPP)\b\s*\]?/gi, " ").replace(/\s+/g, " ").trim())
+          .filter((x) => x && x !== ":");
         if (sel.length >= 2) baris.push([sel[0].toLowerCase(), sel.slice(1).join(" ").replace(/^:\s*/, "")]);
       }
   const cari = (...awal: string[]) => baris.find(([l]) => awal.some((a) => l.replace(/\s+/g, " ").startsWith(a)))?.[1] ?? "";
@@ -472,6 +475,9 @@ function uraiIdentitas(blok: Blok[]): { identitas: IdentitasTor; volume: number 
     volume: Number(/^\s*([\d.]+)/.exec(cari("volume komponen"))?.[1].replace(/\./g, "") ?? 0) || Number(vol) || 0,
   };
 }
+
+/** Sumber dana mengikuti kertas kerja, bukan naskah asal. */
+const RE_SUMBER_DANA = /\b((?:pagu anggaran|sumber dana)\s+)(?:Rupiah Murni|Badan Layanan Umum|BLU|RM)\b(?:\s*\((?:BLU|RM)\))?/gi;
 
 /* ── Rangkaian lengkap ─────────────────────────────────────────────────────── */
 
@@ -584,6 +590,8 @@ export function uraiTorBank(path: string, documentXml: string): HasilBankTor {
         if (luar.length) catat("info", "Keterangan lokasi lain dari naskah asal tidak dibawa.", bagian, kutip(luar.map((x) => x.teks).join(" ")));
       }
     }
+
+    if (bagian === "METODE") b = b.map((x) => ({ ...x, teks: x.teks.replace(RE_SUMBER_DANA, "$1{SUMBER_DANA}") }));
 
     const teks = b
       .map((x) => (x.sub ? `## ${x.teks}` : x.butir ? `- ${x.teks.replace(/^(?:[-•*]|[a-z][.)]|\d{1,2}[.)])\s+/i, "")}` : x.teks))

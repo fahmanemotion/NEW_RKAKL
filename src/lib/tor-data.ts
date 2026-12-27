@@ -4,7 +4,9 @@ import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { terbilang } from "./rab-data";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
 import { compareKodeHuruf } from "./kode-sort";
-import { kodePenuh, normKomp } from "./tor-cocok";
+import { cocokkanBank, kodePenuh, normKomp, samaRo } from "./tor-cocok";
+import { ambilNaskah, listIndeksPustaka, normSumberDana, type SumberDana, type TorIsi } from "./tor-isi-api";
+import type { IdentitasTor } from "./tor-bank";
 import { isiPenanda, isiPenandaNarasi, lengkapiProfil, nilaiProfil } from "./tor-profil";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,6 +69,12 @@ function cmpKode(a: string | null | undefined, b: string | null | undefined): nu
 }
 
 /** Label sumber dana untuk narasi Bagian E. */
+/** Sebutan sumber dana di dalam kalimat narasi. */
+const NAMA_SUMBER_DANA: Record<SumberDana, string> = {
+  RM: "Rupiah Murni (RM)",
+  BLU: "Badan Layanan Umum (BLU)",
+  RM_BLU: "Rupiah Murni (RM) dan Badan Layanan Umum (BLU)",
+};
 function labelSumberDana(v: string): string {
   return v === "RM_BLU" ? "RM & BLU" : v === "BLU" ? "BLU" : "RM";
 }
@@ -77,17 +85,7 @@ function labelSumberDana(v: string): string {
  * rollup detail di bawahnya — menjumlah keduanya akan dobel. Sumber dana memang
  * hanya tersimpan pada AKUN dan diwarisi detail-nya.
  */
-function biayaPerSumber(
-  rows: StrukturRow[],
-  komponenId: string,
-): { rm: number; blu: number; lain: number } {
-  const anak = new Map<string, StrukturRow[]>();
-  for (const r of rows) {
-    if (!r.parent_id) continue;
-    const a = anak.get(r.parent_id) ?? [];
-    a.push(r);
-    anak.set(r.parent_id, a);
-  }
+function biayaPerSumber(anak: Map<string, StrukturRow[]>, komponenId: string): { rm: number; blu: number; lain: number } {
   const out = { rm: 0, blu: 0, lain: 0 };
   const telusuri = (id: string) => {
     for (const r of anak.get(id) ?? []) {
@@ -104,6 +102,23 @@ function biayaPerSumber(
   };
   telusuri(komponenId);
   return out;
+}
+
+function kelompokAnak(rows: StrukturRow[]): Map<string, StrukturRow[]> {
+  const anak = new Map<string, StrukturRow[]>();
+  for (const r of rows) {
+    if (!r.parent_id) continue;
+    const a = anak.get(r.parent_id) ?? [];
+    a.push(r);
+    anak.set(r.parent_id, a);
+  }
+  return anak;
+}
+
+/** Sumber dana menurut kertas kerja; null bila belum ada biaya pada komponen. */
+function sumberDanaKertas(anak: Map<string, StrukturRow[]>, komponenId: string): SumberDana | null {
+  const { rm, blu } = biayaPerSumber(anak, komponenId);
+  return rm > 0 && blu > 0 ? "RM_BLU" : blu > 0 ? "BLU" : rm > 0 ? "RM" : null;
 }
 
 interface StrukturRow {
@@ -131,7 +146,14 @@ export interface TorKomponenItem {
   kroId: string;
   kroKode: string;
   kroUraian: string;
+  volume: number;
+  /** Pilihan tersimpan, atau menurut akun di kertas kerja; null bila belum ada biaya. */
+  sumberDana: SumberDana | null;
+  /** true bila narasinya sudah disimpan pada usulan ini. */
+  terisi: boolean;
 }
+
+type Konteks = Awaited<ReturnType<typeof loadContext>>;
 
 async function loadContext(usulanId: string) {
   const [{ data: u }, { data: rows }, { data: tor }, { data: ttd }, { data: pgr }, { data: narasiRows }, { data: tahapanRows }, { data: opsiRows }] = await Promise.all([
@@ -185,7 +207,13 @@ async function loadContext(usulanId: string) {
 
 /** Daftar komponen sebuah usulan (untuk dipilih di menu TOR). */
 export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem[]> {
-  const { rows } = await loadContext(usulanId);
+  return susunKomponen(await loadContext(usulanId));
+}
+
+function susunKomponen({ rows, narasiRows, opsiRows }: Konteks): TorKomponenItem[] {
+  const anak = kelompokAnak(rows);
+  const terisi = new Set(narasiRows.filter((r) => r.teks?.trim()).map((r) => r.komponen_id));
+  const opsi = new Map(opsiRows.map((r) => [r.komponen_id, r.sumber_dana]));
   const byId = new Map(rows.map((r) => [r.id, r]));
   return rows
     .filter((r) => r.level === "KOMPONEN")
@@ -203,6 +231,9 @@ export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem
         kroId: kro?.id ?? "",
         kroKode: kro?.kode ?? "",
         kroUraian: kro?.uraian ?? "",
+        volume: Number(k.volume || 0),
+        sumberDana: opsi.get(k.id) ? normSumberDana(opsi.get(k.id)) : sumberDanaKertas(anak, k.id),
+        terisi: terisi.has(k.id),
       };
     })
     // Urut HIRARKIS: KRO → RO → Komponen. Sebelumnya hanya diurut kode komponen,
@@ -216,19 +247,50 @@ export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem
     );
 }
 
-/** Bangun token + logo + nama file + baris RAB untuk satu komponen. */
-export async function buildTorForKomponen(
-  usulanId: string,
-  komponenId: string,
-): Promise<{
+/** Semua bahan satu dokumen TOR. */
+export interface BahanTor {
   tokens: Partial<TorTokens>;
   logo: string | null;
   filename: string;
   rab: RabRow[];
   narasi: Record<string, string>;
   tahapan: TahapanRow[];
-}> {
-  const { u, rows, tor, ttd, pgr, narasiRows, tahapanRows, opsiRows } = await loadContext(usulanId);
+}
+
+export async function buildTorForKomponen(usulanId: string, komponenId: string): Promise<BahanTor> {
+  return (await siapkanTor(usulanId, [komponenId]))(komponenId);
+}
+
+/**
+ * Muat data usulan & naskah pustaka SEKALI, lalu bangun TOR komponen mana pun
+ * tanpa kueri tambahan — dipakai satu dokumen maupun unduh semua.
+ */
+export async function siapkanTor(usulanId: string, komponenIds: string[]): Promise<(komponenId: string) => BahanTor> {
+  const [ctx, indeks] = await Promise.all([loadContext(usulanId), listIndeksPustaka()]);
+  const dipilih = new Set(komponenIds);
+  const rencana = new Map<string, { item: TorKomponenItem; naskah?: string; identitas?: string }>();
+  for (const item of susunKomponen(ctx)) {
+    if (!dipilih.has(item.id)) continue;
+    const cocok = cocokkanBank(indeks, { kode: item.kodeLengkap, nama: item.uraian })?.baris;
+    // Sasaran & indikator (hal. 2) berlaku per RO, jadi hanya diambil dari RO yang sama.
+    const seRo = samaRo(cocok?.kode ?? null, item.kodeLengkap) ? cocok : indeks.find((b) => samaRo(b.kode, item.kodeLengkap));
+    rencana.set(item.id, { item, naskah: item.terisi ? undefined : cocok?.komponen_key, identitas: seRo?.komponen_key });
+  }
+  const pustaka = await ambilNaskah([...rencana.values()].flatMap((r) => [r.naskah, r.identitas]).filter((k): k is string => !!k));
+  return (komponenId) => {
+    const r = rencana.get(komponenId);
+    if (!r) throw new Error("Komponen tidak ditemukan pada kertas kerja usulan ini.");
+    return bangunTor(ctx, r.item, pustaka.get(r.naskah ?? "")?.isi ?? null, pustaka.get(r.identitas ?? "")?.identitas ?? null);
+  };
+}
+
+function bangunTor(
+  { u, rows, tor, ttd, pgr, narasiRows, tahapanRows }: Konteks,
+  item: TorKomponenItem,
+  naskah: TorIsi | null,
+  identitas: IdentitasTor | null,
+): BahanTor {
+  const komponenId = item.id;
   const byId = new Map(rows.map((r) => [r.id, r]));
   const komp = byId.get(komponenId);
   const ro = komp?.parent_id ? byId.get(komp.parent_id) : undefined;
@@ -241,18 +303,16 @@ export async function buildTorForKomponen(
   let volRoNum = 0;
   if (ro) for (const r of rows) if (r.level === "KOMPONEN" && r.parent_id === ro.id) volRoNum += Number(r.volume || 0);
   const totalKomp = Number(komp?.jumlah || 0);
-  // Isi TOR tersimpan untuk komponen ini (narasi, matriks tahapan, sumber dana).
-  const narasi: Record<string, string> = {};
+  // Isi TOR: yang tersimpan pada usulan ini didahulukan; bila belum ada, naskah pustaka.
+  const narasi: Record<string, string> = { ...naskah?.narasi };
   for (const r of narasiRows) if (r.komponen_id === komponenId && r.teks) narasi[r.section_id] = r.teks;
-  const tahapan: TahapanRow[] = tahapanRows
-    .filter((r) => r.komponen_id === komponenId)
+  const tahapan: TahapanRow[] = (naskah?.tahapan ?? tahapanRows.filter((r) => r.komponen_id === komponenId))
     .map((r) => ({ nama: r.nama, bulanMulai: Number(r.bulan_mulai || 0), bulanSelesai: Number(r.bulan_selesai || 0) }));
-  const opsi = opsiRows.find((r) => r.komponen_id === komponenId);
-  const sumberDana = (opsi?.sumber_dana as string) || "RM";
+  const sumberDana = item.sumberDana ?? naskah?.sumberDana ?? "RM";
   // Bagian E: bila komponen dibiayai DUA DIPA (RM & BLU), sebutkan rincian
   // nominal tiap sumber setelah total. Nilainya dihitung dari kertas kerja,
   // bukan diketik manual, agar tak pernah beda dengan RAB terlampir.
-  const bagi = sumberDana === "RM_BLU" ? biayaPerSumber(rows, komponenId) : null;
+  const bagi = sumberDana === "RM_BLU" ? biayaPerSumber(kelompokAnak(rows), komponenId) : null;
   const rincianDana =
     bagi && (bagi.rm > 0 || bagi.blu > 0)
       ? `, terdiri dari DIPA RM sebesar Rp ${fmtRupiah(bagi.rm)} & DIPA BLU sebesar Rp ${fmtRupiah(bagi.blu)}`
@@ -326,17 +386,17 @@ export async function buildTorForKomponen(
     KL_UP: KL.toUpperCase(),
     TEMPAT_TAHUN: `${cityName(satker?.lokus || "").toUpperCase() || "…"}, ${tahunSusun}`,
     KL,
-    UNIT_ESELON: t?.unit_eselon || unit?.nama || "",
+    UNIT_ESELON: t?.unit_eselon || identitas?.unit_eselon || unit?.nama || "",
     PROGRAM: program,
-    SASARAN_PROG: t?.sasaran_program || "",
-    IND_PROG: t?.indikator_kinerja_program || "",
+    SASARAN_PROG: t?.sasaran_program || identitas?.sasaran_program || "",
+    IND_PROG: t?.indikator_kinerja_program || identitas?.indikator_kinerja_program || "",
     KEGIATAN: kegiatan,
-    SASARAN_KEG: t?.sasaran_kegiatan || "",
-    IND_KEG: t?.indikator_kinerja_kegiatan || "",
+    SASARAN_KEG: t?.sasaran_kegiatan || identitas?.sasaran_kegiatan || "",
+    IND_KEG: t?.indikator_kinerja_kegiatan || identitas?.indikator_kinerja_kegiatan || "",
     KRO_ROW: kro ? `${kro.uraian} (${kro.kode})` : "",
-    IND_KRO: t?.indikator_kro || "",
+    IND_KRO: t?.indikator_kro || identitas?.indikator_kro || "",
     RO_ROW: ro ? `${ro.uraian} (${ro.kode})` : "",
-    IND_RO: t?.indikator_ro || "",
+    IND_RO: t?.indikator_ro || identitas?.indikator_ro || "",
     VOL_RO: volRO(volRoNum),
     SATUAN_RO: ro?.satuan || komp?.satuan || "",
     KOMP: kompNama,
@@ -354,9 +414,11 @@ export async function buildTorForKomponen(
     TTD2_NIP: t2.nip || "",
   };
 
-  // Nama file: TOR_<kegiatan>_<KRO>_<RO>_<komponen> (mis. TOR_1975_DAB_002_051).
-  const filename = `TOR_${(kodeKomp || komp?.kode || "komponen")
+  // Nama file: TOR_<kode>_<nama>, mis. TOR_3996_DCB_011_051_Basic_Safety_Training_BST.
+  // Namanya ikut karena satu kode bisa dipakai beberapa komponen.
+  const filename = `TOR_${`${kodeKomp || komp?.kode || "komponen"} ${kompNama}`
     .replace(/[^A-Za-z0-9]+/g, "_")
+    .slice(0, 110)
     .replace(/^_+|_+$/g, "")}.docx`;
 
   // Rincian RAB Bagian E: per sub-komponen (fallback: komponen itu sendiri).
@@ -379,6 +441,7 @@ export async function buildTorForKomponen(
     ...nilaiProfil(lengkapiProfil(satker?.profil_tor, satker?.nama_satker ?? "")),
     TAHUN: tahun,
     VOLUME: tokens.VOL_KOMP ?? "",
+    SUMBER_DANA: NAMA_SUMBER_DANA[sumberDana],
   };
 
   return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi: isiPenandaNarasi(narasi, nilai), tahapan: tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) })) };

@@ -90,3 +90,25 @@ export function cocokkanBank<T extends IndeksBank>(
   const byMirip = terbaik(bank.filter((b) => salingMemuat(b.komponen_nama, k.nama)));
   return byMirip ? { baris: byMirip, cara: "mirip" } : null;
 }
+
+/** Keadaan TOR sebuah komponen: diisi sendiri, siap dari pustaka, perlu diperiksa, atau kosong. */
+export type StatusTor = "sendiri" | "siap" | "periksa" | "kosong";
+export function statusTor(terisi: boolean, cocok: HasilCocok<IndeksBank & { status: string }> | null): StatusTor {
+  if (terisi) return "sendiri";
+  if (!cocok) return "kosong";
+  return cocok.baris.status === "periksa" || cocok.cara === "mirip" ? "periksa" : "siap";
+}
+
+/** Naskah yang layak disalin untuk kegiatan baru: judul paling mirip & kode terdekat dulu. */
+export function urutkanMirip<T extends IndeksBank>(bank: readonly T[], k: { kode: string; nama: string }): T[] {
+  return bank
+    .map((b) => ({ b, n: miripNama(b.komponen_nama, k.nama) + dekat(k.kode, b.kode) * 0.1 + (samaRo(k.kode, b.kode) ? 0.1 : 0) }))
+    .sort((x, y) => y.n - x.n || x.b.komponen_nama.localeCompare(y.b.komponen_nama))
+    .map((x) => x.b);
+}
+
+/** RO yang sama? ("3996.SAB.005.066" & "3996.SAB.005.065") — indikator di hal. 2 berlaku per RO. */
+export function samaRo(a: string | null, b: string | null): boolean {
+  const ro = (s: string | null) => (s ?? "").split(".").slice(0, 3).join(".");
+  return ro(a).split(".").length === 3 && ro(a) === ro(b);
+}

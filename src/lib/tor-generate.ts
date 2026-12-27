@@ -227,16 +227,21 @@ const NARR_SECTIONS = [
   "PENERIMA_MANFAAT", "METODE", "TAHAPAN", "PELAKSANA",
 ];
 
-/**
- * Bangun blob .docx TOR dari token + logo + rincian RAB + narasi + matriks.
- */
-export function generateTorDocx(
+const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Bangun blob .docx TOR dari token + logo + rincian RAB + narasi + matriks. */
+export function generateTorDocx(...bahan: Parameters<typeof generateTorBytes>): Blob {
+  return new Blob([generateTorBytes(...bahan) as BlobPart], { type: MIME_DOCX });
+}
+
+/** Isi berkas .docx sebagai byte — dipakai saat banyak TOR digabung dalam satu ZIP. */
+export function generateTorBytes(
   tokens: Partial<TorTokens>,
   logoDataUrl?: string | null,
   rab?: RabRow[],
   narasi?: Record<string, string>,
   tahapan?: TahapanRow[],
-): Blob {
+): Uint8Array {
   const zip = new PizZip(b64ToU8(TOR_TEMPLATE_B64));
   let xml = zip.file("word/document.xml")!.asText();
   for (const [k, v] of Object.entries(tokens)) {
@@ -292,10 +297,7 @@ export function generateTorDocx(
     }
   }
 
-  const out = zip.generate({ type: "uint8array", compression: "DEFLATE" });
-  return new Blob([out as BlobPart], {
-    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  });
+  return zip.generate({ type: "uint8array", compression: "DEFLATE" });
 }
 
 /** Picu unduhan sebuah Blob dengan nama file. */

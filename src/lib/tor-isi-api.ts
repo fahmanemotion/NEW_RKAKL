@@ -184,13 +184,26 @@ export async function loadTorTemplate(k: {
   nama: string;
 }): Promise<(TorTemplateRow & { cara: CaraCocok }) | null> {
   const cocok = cocokkanBank(await listIndeksPustaka(), k);
-  if (!cocok) return null;
-  const { data, error } = await sb().from(TABEL).select("*").eq("komponen_key", cocok.baris.komponen_key).maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-  const baris = toBaris(data);
-  if (!baris.isi.tahapan.length) baris.isi.tahapan = DEFAULT_TAHAPAN.map((x) => ({ ...x }));
-  return { ...baris, cara: cocok.cara };
+  const baris = cocok && (await ambilNaskah([cocok.baris.komponen_key])).get(cocok.baris.komponen_key);
+  return baris ? { ...baris, cara: cocok.cara } : null;
+}
+
+/** Ambil isi beberapa naskah pustaka sekaligus, per kunci. */
+export async function ambilNaskah(kunci: string[]): Promise<Map<string, TorTemplateRow>> {
+  const unik = [...new Set(kunci)];
+  const bagian: string[][] = [];
+  for (let i = 0; i < unik.length; i += 30) bagian.push(unik.slice(i, i + 30)); // jaga panjang URL
+  const hasil = await Promise.all(bagian.map((b) => sb().from(TABEL).select("*").in("komponen_key", b)));
+  const peta = new Map<string, TorTemplateRow>();
+  for (const { data, error } of hasil) {
+    if (error) throw error;
+    for (const r of (data ?? []) as unknown[]) {
+      const baris = toBaris(r);
+      if (!baris.isi.tahapan.length) baris.isi.tahapan = DEFAULT_TAHAPAN.map((x) => ({ ...x }));
+      peta.set(baris.komponen_key, baris);
+    }
+  }
+  return peta;
 }
 
 /** Daftar seluruh pustaka beserta isinya, urut kode lalu nama. */

@@ -1,7 +1,7 @@
 import {
   uraiTorBank, uraiNamaBerkas, netralkanKampus, buangProfil, pilihNama, perluDiperiksa, BAGIAN_TOR,
 } from "./src/lib/tor-bank.ts";
-import { cocokkanBank, kunciBank, kodePenuh, normKomp } from "./src/lib/tor-cocok.ts";
+import { cocokkanBank, kunciBank, kodePenuh, normKomp, statusTor, urutkanMirip, samaRo } from "./src/lib/tor-cocok.ts";
 import { isiPenanda, nilaiProfil, profilBawaan, lengkapiProfil, kembalikanPenanda } from "./src/lib/tor-profil.ts";
 
 let pass = 0, fail = 0;
@@ -26,7 +26,7 @@ function naskah(ubah = {}) {
     p("KERANGKA ACUAN KERJA"), p("[nomenklatur Komponen]"), p(i.nama), p("[kode Kegiatan-KRO-RO-Komponen]"), p("(3996.DCB.011.051)"),
     p("TAHUN ANGGARAN 2026"), p("[nama UPT]"), p("POLITEKNIK PELAYARAN BANTEN"),
     tabel(
-      tr(sel("Sasaran Program"), sel(":"), sel("[diisikan dengan nomenklatur] Meningkatnya Kualitas SDM (SP.1)")),
+      tr(sel("Sasaran Program"), sel(":"), sel(i.sasaran ?? "[diisikan dengan nomenklatur] Meningkatnya Kualitas SDM (SP.1)")),
       tr(sel("Volume RO"), sel(":"), sel("18.398 (Delapan belas ribu)")), tr(sel("Volume Komponen"), sel(":"), sel("72 (Tujuh Puluh Dua) Orang")),
     ),
     p("Latar Belakang"), b("Dasar Hukum"), p("Dasar hukum yang melandasi kegiatan ini:"),
@@ -41,7 +41,7 @@ function naskah(ubah = {}) {
     b("Output dan Outcome"), b("Output"), b("Terselenggaranya pelatihan BST;"), b(i.output), b("Outcome"), p("[menggambarkan dampak langsung dari hasil kegiatan]"), b("Meningkatnya keselamatan pelayaran."),
     b("Lingkup Kegiatan, Jenis Kegiatan dan Lokasi"), b("Lingkup Kegiatan"), p("Persiapan, pelaksanaan, dan evaluasi pelatihan."), b("Jenis Kegiatan"), p("Pelatihan teknis di kelas dan lapangan."), b("Lokasi"), p("Politeknik Pelayaran (POLTEKPEL) Banten, Jalan Raya Karang Serang Nomor 1."),
     p("Penerima Manfaat"), p("Penerima manfaat adalah peserta didik dan Civitas Akademika Poltekpel Banten."),
-    p("Strategi Pencapaian Keluaran"), b("Metode Pelaksanaan"), p("Metode pelaksanaan kegiatan ini adalah swakelola dengan DIPA BLU."),
+    p("Strategi Pencapaian Keluaran"), b("Metode Pelaksanaan"), p(i.metode ?? "Metode pelaksanaan kegiatan ini adalah swakelola dengan DIPA BLU."),
     b("Tahapan dan Waktu Pelaksanaan"), p("Kegiatan pada Tahun Anggaran 2026 diatur sebagai berikut:"), b("Persiapan"), b("Verifikasi dokumen;"), b("Pelaksanaan"), b("Pembelajaran teori;"),
     b("Pelaksana dan Penanggung Jawab"), b("Pelaksana kegiatan"), p(i.pelaksana), b("Penanggung jawab"), p("Penanggung jawab kegiatan adalah Direktur Politeknik Pelayaran"), p("(POLTEKPEL) Banten."),
     p("Kurun Waktu Pencapaian Keluaran"),
@@ -92,6 +92,13 @@ ok(h5.tahapan[0].nama === "Seminar dosen {KAMPUS_SINGKAT} Tahun {TAHUN}" && !per
 ok(perluDiperiksa(uraiTorBank(BERKAS, naskah({ tahap: "Menerbitkan jurnal Meteor STIP Marunda" })).catatan), "sisa nama tempat di matriks waktu → periksa");
 ok(uraiTorBank("x.docx", doc(p("Surat biasa"))).narasi.METODE === undefined, "dokumen bukan TOR tidak membuat galat");
 
+for (const t of ["[diisikan dengan nomenklatur dan kode “sasaran” pada Renstra Meningkatnya Mutu (SP.1)", "diisikan dengan nomenklatur pada RSPP] Meningkatnya Mutu (SP.1)"])
+  ok(uraiTorBank(BERKAS, naskah({ sasaran: t })).identitas.sasaran_program === "Meningkatnya Mutu (SP.1)", "petunjuk dengan kurung hilang sebelah dibuang dari tabel identitas");
+const metode = (t) => uraiTorBank(BERKAS, naskah({ metode: t })).narasi.METODE;
+ok(metode("Pelaksanaan dengan pagu anggaran Rupiah Murni berdasarkan DIPA Politeknik Pelayaran Banten.") === "Pelaksanaan dengan pagu anggaran {SUMBER_DANA} berdasarkan DIPA {KAMPUS}.", "pagu anggaran Rupiah Murni → sumber dana kertas kerja");
+ok(metode("Swakelola menggunakan sumber dana Badan Layanan Umum (BLU) kampus.") === "Swakelola menggunakan sumber dana {SUMBER_DANA} kampus.", "sumber dana BLU → sumber dana kertas kerja");
+ok(metode("Kegiatan pengelolaan PNBP/BLU dilakukan setiap bulan oleh bendahara.").includes("PNBP/BLU"), "BLU di luar sumber dana dibiarkan");
+
 console.log("nama kampus:");
 ok(netralkanKampus("Direktur Politeknik Ilmu Pelayaran (PIP) Semarang") === "{PIMPINAN} {KAMPUS}", "PIP Semarang");
 ok(netralkanKampus("Kepala Balai Pendidikan dan Pelatihan Transportasi Laut (BP2TL) Jakarta") === "{PIMPINAN} {KAMPUS}", "BP2TL + jabatan Kepala");
@@ -105,7 +112,7 @@ console.log("pencocokan komponen:");
 const bank = [
   ["1975.DAB.002.601", "Dukungan Penyelenggaraan Diklat"], ["3996.DCB.011.601", "Dukungan Penyelengaraan Diklat"], ["3996.SAB.005.601", "Dukungan Penyelenggaraan Diklat"],
   ["3996.DCB.018.053", "Jurnal Nasional"], ["3996.DCB.018.055", "Penelitian Ilmiah"], ["3996.CAA.002.051", "Pengadaan Bus Sedang"], ["3996.CAA.002.051", "Pengadaan Komputer Kelas"],
-  ["3996.DCB.005.053", "Diklat Pelaut Pemutakhiran Ahli Nautika Tingkat III"], ["3996.SAB.005.065", "Diklat Pelaut III (DP-III) Pembentukan Teknika"], [null, "Basic Safety Training (BST)"],
+  ["3996.SAB.004.065", "Diklat Pelaut - III (DP-III) Pembentukan Teknika"], ["3996.DCB.005.053", "Diklat Pelaut Pemutakhiran Ahli Nautika Tingkat III"], ["3996.SAB.005.065", "Diklat Pelaut III (DP-III) Pembentukan Teknika"], [null, "Basic Safety Training (BST)"],
 ].map(([kode, komponen_nama]) => ({ kode, komponen_nama, komponen_key: kunciBank(kode, komponen_nama) }));
 const c = (kode, nama) => cocokkanBank(bank, { kode, nama });
 ok(c("3996.SAB.005.601", "Dukungan Penyelenggaraan Diklat").baris.kode === "3996.SAB.005.601", "nama kembar dibedakan kodenya");
@@ -119,6 +126,12 @@ ok(c("3996.DCB.018.053", "Pemeliharaan Gedung") === null, "kode dipakai ulang ke
 ok(c("3996.DCB.011.051", "Basic Safety Training (BST)")?.cara === "nama", "naskah lama tanpa kode tetap terpakai");
 ok(kodePenuh("3996", "3996.DCB", "3996.DCB.011", "051") === "3996.DCB.011.051" && kodePenuh("3996", "DCB", "051", "051") === "3996.DCB.051.051", "kode lengkap dari kode penuh maupun singkat");
 ok(normKomp("Diklat Pelaut - I (DP-I) Nautika") === "diklat pelaut i nautika", "normalisasi nama");
+
+const b0 = { kode: "3996.SAB.005.065", komponen_nama: "x", komponen_key: "x", status: "siap" };
+ok(statusTor(true, null) === "sendiri" && statusTor(false, null) === "kosong" && statusTor(false, { baris: b0, cara: "kode" }) === "siap", "status: diisi sendiri, kosong, siap");
+ok(statusTor(false, { baris: b0, cara: "mirip" }) === "periksa" && statusTor(false, { baris: { ...b0, status: "periksa" }, cara: "kode" }) === "periksa", "status: hanya mirip atau bertanda → perlu diperiksa");
+ok(urutkanMirip(bank, { kode: "3996.SAB.005.066", nama: "Diklat Pelaut - III (DP-III) Pembentukan ETO" })[0].kode === "3996.SAB.005.065", "saran salinan: komponen termirip di RO yang sama lebih dulu");
+ok(samaRo("3996.SAB.005.065", "3996.SAB.005.066") && !samaRo("3996.DCB.018.053", "3996.DDA.002.052") && !samaRo(null, ""), "indikator hanya dipakai dalam RO yang sama");
 
 console.log("profil kampus:");
 const pip = profilBawaan("Politeknik Ilmu Pelayaran Makassar"), nilai = nilaiProfil(pip);

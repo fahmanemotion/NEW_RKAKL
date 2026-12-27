@@ -108,8 +108,8 @@ export function TorIsiFields({
       )}
 
       <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-        <code className="font-semibold">{"{TAHUN}"}</code> dan <code className="font-semibold">{"{VOLUME}"}</code> diisi
-        otomatis dari kertas kerja saat TOR dibuat. Biarkan apa adanya agar angkanya selalu sesuai.
+        <code className="font-semibold">{"{TAHUN}"}</code>, <code className="font-semibold">{"{VOLUME}"}</code>, dan{" "}
+        <code className="font-semibold">{"{SUMBER_DANA}"}</code> diisi otomatis dari kertas kerja saat TOR dibuat. Biarkan apa adanya agar angkanya selalu sesuai.
         {naskahPustaka && " Penanda lain seperti {KAMPUS} diisi dari Profil Kampus, sehingga naskah ini bisa dipakai kampus mana pun."}
       </p>
 
