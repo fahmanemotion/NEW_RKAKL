@@ -21,8 +21,11 @@ const LABEL: Record<string, string> = {
   KOMPONEN: "Komponen", SUB_KOMPONEN: "Sub Komponen", AKUN: "Akun", DETAIL: "Detail",
 };
 
-export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }) {
-  const [target, setTarget] = React.useState("");
+/** `usulanList` hanya berisi usulan pada `tahun` yang sedang dibuka di halaman Laporan. */
+export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsulan[]; tahun: number | null }) {
+  const [dipilih, setDipilih] = React.useState("");
+  // Pilihan dari tahun lain gugur begitu tahunnya diganti, agar tidak salah sasaran.
+  const target = usulanList.some((u) => u.id === dipilih) ? dipilih : "";
   const [parsed, setParsed] = React.useState<KKImportResult | null>(null);
   const [fileName, setFileName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -105,8 +108,8 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-xs">
-          <span className="font-medium text-muted-foreground">Usulan tujuan (akan diganti)</span>
-          <Select value={target} onChange={(e) => setTarget(e.target.value)} className="w-full">
+          <span className="font-medium text-muted-foreground">Usulan tujuan{tahun ? ` TA ${tahun}` : ""} (akan diganti)</span>
+          <Select value={target} onChange={(e) => setDipilih(e.target.value)} className="w-full">
             <option value="">— pilih usulan —</option>
             {usulanList.map((u) => (
               <option key={u.id} value={u.id}>

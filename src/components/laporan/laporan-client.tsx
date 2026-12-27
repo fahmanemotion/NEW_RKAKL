@@ -49,15 +49,18 @@ export interface LaporanUsulan {
 
 export function LaporanClient({
   usulanList,
+  tahun,
+  onTahun,
 }: {
   usulanList: LaporanUsulan[];
+  tahun: number | null;
+  onTahun: (tahun: number) => void;
 }) {
   const years = React.useMemo(
     () =>
       Array.from(new Set(usulanList.map((u) => u.tahun))).sort((a, b) => b - a),
     [usulanList],
   );
-  const [tahun, setTahun] = React.useState<number | null>(years[0] ?? null);
 
   const tahapList = React.useMemo(
     () =>
@@ -202,7 +205,7 @@ export function LaporanClient({
           label="Tahun Anggaran"
           tone="accent"
           value={tahun ?? ""}
-          onChange={(e) => setTahun(Number(e.target.value))}
+          onChange={(e) => onTahun(Number(e.target.value))}
           disabled={years.length === 0}
         >
           {years.length === 0 && <option value="">—</option>}
