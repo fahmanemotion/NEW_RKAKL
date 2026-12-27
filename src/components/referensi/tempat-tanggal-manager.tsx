@@ -1,11 +1,68 @@
 "use client";
 import * as React from "react";
-import { Loader2, Save, MapPin, Calendar, CheckCircle2 } from "lucide-react";
-import { Button, Input, Card, Select } from "@/components/ui";
+import { Loader2, Save, MapPin, Calendar, CheckCircle2, ChevronUp, ChevronDown } from "lucide-react";
+import { Button, Input, Card } from "@/components/ui";
 import { createClient } from "@/lib/supabase";
-import { BULAN, jumlahHari, teksTglTtd, uraiTglTtd, type PengaturanTgl } from "@/lib/tgl-ttd";
+import { bacaBulan, BULAN, jumlahHari, teksTglTtd, ubahTgl, uraiTglTtd, type PengaturanTgl } from "@/lib/tgl-ttd";
 
-const angka = (v: string) => (v === "" ? null : Number(v));
+/** Kolom yang bisa diketik, atau digeser dengan panah (tombol maupun papan ketik). */
+function IsianPanah({
+  id, label, teks, placeholder, digit, onKetik, onGeser,
+}: {
+  id: string;
+  label: React.ReactNode;
+  teks: string;
+  placeholder?: string;
+  digit?: number; // hanya angka, paling banyak sekian digit
+  onKetik: (teks: string) => void;
+  onGeser: (arah: 1 | -1) => void;
+}) {
+  // Ketikan yang belum lengkap ("20", "ma") ditahan di sini sampai kolom ditinggalkan.
+  const [draf, setDraf] = React.useState<string | null>(null);
+  const geser = (arah: 1 | -1) => { setDraf(null); onGeser(arah); };
+  const nama = id.replace("ttd-", "");
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 flex h-4 items-center gap-1.5 text-xs font-medium text-muted-foreground">{label}</label>
+      <div className="relative">
+        <Input
+          id={id}
+          className="pr-10"
+          autoComplete="off"
+          inputMode={digit ? "numeric" : undefined}
+          placeholder={placeholder}
+          value={draf ?? teks}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => setDraf(null)}
+          onChange={(e) => {
+            const v = digit ? e.target.value.replace(/\D/g, "").slice(0, digit) : e.target.value;
+            setDraf(v);
+            onKetik(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            geser(e.key === "ArrowUp" ? 1 : -1);
+          }}
+        />
+        <div className="absolute inset-y-1 right-2 flex w-7 flex-col">
+          {([1, -1] as const).map((arah) => (
+            <button
+              key={arah}
+              type="button"
+              tabIndex={-1}
+              onClick={() => geser(arah)}
+              aria-label={`${arah > 0 ? "Naikkan" : "Turunkan"} ${nama}`}
+              className="grid flex-1 place-items-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              {arah > 0 ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** Pengaturan tempat (kota) & tanggal tanda tangan pada RAB, TOR, dan POK (satu baris, id=1). */
 export function TempatTanggalManager() {
@@ -61,24 +118,11 @@ export function TempatTanggalManager() {
     }
   }
 
-  const kini = uraiTglTtd(null); // tanggal, bulan, dan tahun saat ini
   const cetak = uraiTglTtd(tgl);
-
-  function ubah(p: Partial<PengaturanTgl>) {
-    setTgl((t) => {
-      const b = { ...t, ...p };
-      // Tanggal pasti butuh bulan & tahun pasti, supaya tidak bergeser bulan depan.
-      if (b.hari) {
-        b.bulan ??= kini.bulan;
-        b.tahun ??= kini.tahun;
-        b.hari = Math.min(b.hari, jumlahHari(b.bulan, b.tahun));
-      }
-      return b;
-    });
+  const ubah = (p: Partial<PengaturanTgl>) => {
+    setTgl((t) => ubahTgl(t, p));
     setSaved(false);
-  }
-
-  const daftarTahun = [...new Set([-1, 0, 1, 2, 3].map((n) => kini.tahun + n).concat(cetak.tahun))].sort();
+  };
 
   if (loading) {
     return (
@@ -117,61 +161,50 @@ export function TempatTanggalManager() {
 
           <div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="ttd-hari" className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <Calendar className="size-3.5" /> Tanggal
-                </label>
-                <Select
-                  id="ttd-hari"
-                  value={tgl.hari ?? ""}
-                  onChange={(e) => {
-                    const hari = angka(e.target.value);
-                    // "Hari ini" dan "Dikosongkan" kembali ke bulan & tahun berjalan.
-                    ubah(hari ? { hari } : { hari, bulan: null, tahun: null });
-                  }}
-                >
-                  <option value="0">Dikosongkan</option>
-                  <option value="">Hari ini (otomatis)</option>
-                  {Array.from({ length: jumlahHari(cetak.bulan, cetak.tahun) }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>{i + 1}</option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="ttd-bulan" className="mb-1 block text-xs font-medium text-muted-foreground">Bulan</label>
-                <Select
-                  id="ttd-bulan"
-                  value={tgl.bulan ?? ""}
-                  disabled={tgl.hari === null}
-                  onChange={(e) => ubah({ bulan: angka(e.target.value) })}
-                >
-                  {!tgl.hari && <option value="">{BULAN[kini.bulan - 1]} (otomatis)</option>}
-                  {BULAN.map((b, i) => (
-                    <option key={b} value={i + 1}>{b}</option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="ttd-tahun" className="mb-1 block text-xs font-medium text-muted-foreground">Tahun</label>
-                <Select
-                  id="ttd-tahun"
-                  value={tgl.tahun ?? ""}
-                  disabled={tgl.hari === null}
-                  onChange={(e) => ubah({ tahun: angka(e.target.value) })}
-                >
-                  {!tgl.hari && <option value="">{kini.tahun} (otomatis)</option>}
-                  {daftarTahun.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </Select>
-              </div>
+              <IsianPanah
+                id="ttd-tanggal"
+                label={<><Calendar className="size-3.5" /> Tanggal</>}
+                teks={cetak.hari ? String(cetak.hari) : ""}
+                placeholder="Kosong"
+                digit={2}
+                onKetik={(v) => ubah({ hari: Number(v) })}
+                onGeser={(arah) =>
+                  ubah({ hari: Math.max(0, Math.min((cetak.hari ?? 0) + arah, jumlahHari(cetak.bulan, cetak.tahun))) })
+                }
+              />
+              <IsianPanah
+                id="ttd-bulan"
+                label="Bulan"
+                teks={BULAN[cetak.bulan - 1]}
+                onKetik={(v) => { const bulan = bacaBulan(v); if (bulan) ubah({ bulan }); }}
+                onGeser={(arah) => ubah({ bulan: ((cetak.bulan - 1 + arah + 12) % 12) + 1 })}
+              />
+              <IsianPanah
+                id="ttd-tahun"
+                label="Tahun"
+                teks={String(cetak.tahun)}
+                digit={4}
+                onKetik={(v) => { if (/^20\d\d$/.test(v)) ubah({ tahun: Number(v) }); }}
+                onGeser={(arah) => ubah({ tahun: Math.max(2000, Math.min(cetak.tahun + arah, 2099)) })}
+              />
             </div>
+            <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={tgl.hari === null}
+                onChange={(e) => ubah({ hari: e.target.checked ? null : 0 })}
+              />
+              Selalu pakai tanggal hari ini
+            </label>
             <p className="mt-1.5 text-xs text-muted-foreground">
               {tgl.hari === null
-                ? "Memakai tanggal hari ini setiap kali dokumen dibuat."
-                : tgl.hari === 0
-                  ? "Tanggal dikosongkan untuk ditulis tangan. Bulan dan tahun otomatis mengikuti waktu dokumen dibuat, kecuali Anda pilih sendiri."
-                  : "Tanggal ini dicetak tetap sampai Anda mengubahnya."}
+                ? "Tanggal mengikuti hari dokumen dibuat."
+                : tgl.hari
+                  ? "Tanggal ini dicetak tetap sampai Anda mengubahnya. Hapus angkanya untuk mengosongkan."
+                  : tgl.bulan === null
+                    ? "Tanggal kosong untuk ditulis tangan. Bulan dan tahun mengikuti waktu dokumen dibuat."
+                    : "Tanggal kosong untuk ditulis tangan. Bulan dan tahun dicetak tetap."}
             </p>
           </div>
 
