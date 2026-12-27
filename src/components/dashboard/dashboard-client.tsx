@@ -357,14 +357,14 @@ export function DashboardClient({
                   variant="outline"
                   size="sm"
                   onClick={resetFilters}
-                  className="h-9 self-end lg:col-start-5 lg:row-start-1 lg:justify-self-end"
+                  className="h-9 self-end border-foreground/70 lg:col-start-5 lg:row-start-1 lg:justify-self-end"
                 >
                   <RotateCcw className="size-3.5" />
                   Reset
                 </Button>
               )}
               <SearchInput
-                className="col-span-2 lg:col-span-1 lg:col-start-5 lg:row-start-2 [&_input]:h-9"
+                className="col-span-2 lg:col-span-1 lg:col-start-5 lg:row-start-2 [&_input]:h-9 [&_input]:border-foreground/70"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Cari kode, uraian, nilai…"
@@ -586,7 +586,7 @@ function FilterSelect({
           ref={btnRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex h-9 w-full min-w-0 items-center justify-between gap-1 rounded-full bg-muted px-3.5 text-left text-[13px] transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-9 w-full min-w-0 items-center justify-between gap-1 rounded-full border border-foreground/70 bg-muted px-3.5 text-left text-[13px] transition-colors hover:border-primary hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-haspopup="listbox"
           aria-expanded={open}
         >
