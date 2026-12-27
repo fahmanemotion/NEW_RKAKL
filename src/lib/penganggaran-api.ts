@@ -6,6 +6,7 @@ import { LEVEL_LABEL } from "@/lib/constants";
 import { refQueryFor, type RefQuery } from "@/lib/ref-query";
 import { remapSubtreeMerge } from "@/lib/copy-subtree";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { saringCari } from "@/lib/saring-cari";
 
 export { refQueryFor };
 export type { RefQuery };
@@ -204,11 +205,15 @@ export async function deleteNode(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Hapus beberapa node sekaligus (mis. sebuah node beserta seluruh turunannya). */
+/**
+ * Hapus beberapa node; seluruh turunannya ikut terhapus oleh database, jadi cukup
+ * kirim node teratas. Dipotong per 100 karena daftar id dikirim lewat alamat URL.
+ */
 export async function deleteNodes(ids: string[]): Promise<void> {
-  if (ids.length === 0) return;
-  const { error } = await sb().from("usulan_struktur").delete().in("id", ids);
-  if (error) throw error;
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error } = await sb().from("usulan_struktur").delete().in("id", ids.slice(i, i + 100));
+    if (error) throw error;
+  }
 }
 
 /**
@@ -284,11 +289,14 @@ export async function setUsulanStatus(
   usulanId: string,
   status: string,
 ): Promise<void> {
-  const { error } = await sb()
+  const { data, error } = await sb()
     .from("usulan_anggaran")
     .update({ status })
-    .eq("id", usulanId);
+    .eq("id", usulanId)
+    .select("id");
   if (error) throw error;
+  // RLS menolak diam-diam (0 baris), bukan dengan error.
+  if (!data?.length) throw new Error("Anda tidak berhak mengubah status usulan ini.");
 }
 
 /** Hapus usulan beserta seluruh strukturnya (cascade di DB). RLS menegakkan izin. */
@@ -345,7 +353,7 @@ export async function searchReference(
   else if (cfg.parentCol && cfg.parentId)
     query = query.eq(cfg.parentCol, cfg.parentId);
   if (q.trim())
-    query = query.or(`${cfg.kodeCol}.ilike.%${q}%,${cfg.namaCol}.ilike.%${q}%`);
+    query = query.or(saringCari([cfg.kodeCol, cfg.namaCol], q));
   query = query
     .order(cfg.kodeCol, { ascending: true })
     .range(from, from + perPage - 1);

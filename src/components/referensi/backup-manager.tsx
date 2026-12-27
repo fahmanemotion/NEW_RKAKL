@@ -6,12 +6,10 @@ import {
 } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import {
-  isValidBackup, backupFileName, totalRows, BACKUP_TABLES,
-  type BackupFile,
+  isValidBackup, backupFileName, orderStrukturRows, potongBaris, totalRows,
+  BACKUP_APP, BACKUP_TABLES, BACKUP_VERSION, type BackupFile,
 } from "@/lib/backup";
-import {
-  exportBackupAction, importBackupAction,
-} from "@/app/(dashboard)/referensi/backup-actions";
+import { bacaBackupAction, pulihkanBackupAction } from "@/app/(dashboard)/referensi/backup-actions";
 
 const LABELS: Record<string, string> = {
   master_ba: "BA", master_kementerian: "Kementerian", master_unit_eselon1: "Unit Eselon I",
@@ -52,6 +50,7 @@ function CountGrid({ counts }: { counts: Record<string, number> }) {
 }
 
 export function BackupManager() {
+  const [proses, setProses] = React.useState("");
   // Export
   const [exporting, setExporting] = React.useState(false);
   const [exportErr, setExportErr] = React.useState<string | null>(null);
@@ -70,9 +69,23 @@ export function BackupManager() {
     setExportErr(null);
     setExported(null);
     try {
-      const res = await exportBackupAction();
-      if (!res.ok || !res.backup) throw new Error(res.error || "Gagal membuat backup.");
-      const backup = res.backup;
+      const tables: BackupFile["tables"] = {};
+      const counts: Record<string, number> = {};
+      for (const [i, t] of BACKUP_TABLES.entries()) {
+        setProses(`${i + 1}/${BACKUP_TABLES.length} ${LABELS[t] ?? t}`);
+        tables[t] = [];
+        for (let h = 0, lagi = true; lagi; h++) {
+          const res = await bacaBackupAction(t, h);
+          if (!res.ok) throw new Error(res.error);
+          tables[t].push(...res.rows);
+          lagi = res.lagi;
+        }
+        counts[t] = tables[t].length;
+      }
+      const backup: BackupFile = {
+        manifest: { app: BACKUP_APP, version: BACKUP_VERSION, createdAt: new Date().toISOString(), counts },
+        tables,
+      };
       const PizZip = await pizzip();
       const zip = new PizZip();
       zip.file("backup.json", JSON.stringify(backup));
@@ -107,6 +120,8 @@ export function BackupManager() {
       if (!entry) throw new Error("ZIP tidak berisi backup.json — bukan berkas backup SIRANGGA.");
       const parsed = JSON.parse(entry.asText());
       if (!isValidBackup(parsed)) throw new Error("Isi backup tidak sah / bukan backup SIRANGGA.");
+      if (parsed.manifest.version > BACKUP_VERSION)
+        throw new Error("Backup ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi lebih dulu.");
       setStaged(parsed);
       setStagedName(file.name);
     } catch (e) {
@@ -129,10 +144,30 @@ export function BackupManager() {
     setImportErr(null);
     setResult(null);
     try {
-      const res = await importBackupAction(staged);
-      if (!res.ok && res.error) throw new Error(res.error);
-      setResult({ restored: res.restored ?? {}, skipped: res.skipped ?? [], errors: res.errors ?? [] });
-      if ((res.errors ?? []).length === 0) setStaged(null);
+      const restored: Record<string, number> = {};
+      const skipped: string[] = [];
+      const errors: string[] = [];
+      // Urutan BACKUP_TABLES sudah aman-FK (induk dulu); begitu juga rincian per level.
+      for (const [i, t] of BACKUP_TABLES.entries()) {
+        const rows = staged.tables[t] ?? [];
+        if (!rows.length) {
+          skipped.push(t);
+          continue;
+        }
+        let n = 0;
+        for (const potong of potongBaris(t === "usulan_struktur" ? orderStrukturRows(rows) : rows)) {
+          setProses(`${i + 1}/${BACKUP_TABLES.length} ${LABELS[t] ?? t} (${n}/${rows.length})`);
+          const res = await pulihkanBackupAction(t, potong);
+          if (!res.ok) {
+            errors.push(`${LABELS[t] ?? t}: ${res.error}`);
+            break;
+          }
+          n += potong.length;
+        }
+        restored[t] = n;
+      }
+      setResult({ restored, skipped, errors });
+      if (errors.length === 0) setStaged(null);
     } catch (e) {
       setImportErr((e as Error).message);
     } finally {
@@ -158,7 +193,7 @@ export function BackupManager() {
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={onExport} disabled={exporting}>
             {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-            {exporting ? "Menyiapkan…" : "Buat & Unduh Backup (.zip)"}
+            {exporting ? `Menyiapkan ${proses}…` : "Buat & Unduh Backup (.zip)"}
           </Button>
           <span className="text-xs text-muted-foreground">
             Kertas Kerja &amp; RAB tak disimpan terpisah — keduanya diturunkan dari rincian struktur.
@@ -217,7 +252,7 @@ export function BackupManager() {
             <div className="flex items-center gap-2 pt-1">
               <Button onClick={onImport} disabled={importing}>
                 {importing ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                {importing ? "Memulihkan…" : "Pulihkan Sekarang"}
+                {importing ? `Memulihkan ${proses}…` : "Pulihkan Sekarang"}
               </Button>
               <span className="text-xs text-peach-600">
                 Data yang berpadanan (ID sama) akan ditimpa.

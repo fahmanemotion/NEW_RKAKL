@@ -62,27 +62,32 @@ export async function loadTorIsi(usulanId: string, komponenId: string): Promise<
   };
 }
 
-/** Simpan isi TOR untuk satu komponen (ganti-total agar tidak ada sisa data lama). */
+/** Simpan isi TOR untuk satu komponen (ganti-total). Yang baru ditulis lebih dulu, baru
+ *  sisa lama dibuang, sehingga koneksi putus di tengah tidak menghilangkan tulisan. */
 export async function saveTorIsi(usulanId: string, komponenId: string, isi: TorIsi): Promise<void> {
   const c = sb();
   const key = { usulan_id: usulanId, komponen_id: komponenId };
 
-  // 1) Narasi: hapus lama, sisipkan yang terisi.
-  const delN = await c.from("tor_narasi").delete().match(key);
-  if (delN.error) throw delN.error;
+  // 1) Narasi
+  const updated_at = new Date().toISOString();
   const narasiRows = TOR_SECTIONS.map((s) => ({
     ...key,
     section_id: s.id,
     teks: (isi.narasi[s.id] ?? "").trim(),
+    updated_at,
   })).filter((r) => r.teks.length > 0);
   if (narasiRows.length) {
-    const insN = await c.from("tor_narasi").insert(narasiRows);
+    const insN = await c.from("tor_narasi").upsert(narasiRows, { onConflict: "usulan_id,komponen_id,section_id" });
     if (insN.error) throw insN.error;
   }
+  let delN = c.from("tor_narasi").delete().match(key);
+  if (narasiRows.length) delN = delN.not("section_id", "in", `(${narasiRows.map((r) => r.section_id).join()})`);
+  const hapusN = await delN;
+  if (hapusN.error) throw hapusN.error;
 
-  // 2) Tahapan matriks: hapus lama, sisipkan urut.
-  const delT = await c.from("tor_tahapan").delete().match(key);
-  if (delT.error) throw delT.error;
+  // 2) Tahapan matriks
+  const lama = await c.from("tor_tahapan").select("id").match(key);
+  if (lama.error) throw lama.error;
   const tahapanRows = isi.tahapan
     .filter((t) => t.nama.trim())
     .map((t, i) => ({
@@ -95,6 +100,11 @@ export async function saveTorIsi(usulanId: string, komponenId: string, isi: TorI
   if (tahapanRows.length) {
     const insT = await c.from("tor_tahapan").insert(tahapanRows);
     if (insT.error) throw insT.error;
+  }
+  const idLama = ((lama.data ?? []) as { id: string }[]).map((r) => r.id);
+  if (idLama.length) {
+    const delT = await c.from("tor_tahapan").delete().in("id", idLama);
+    if (delT.error) throw delT.error;
   }
 
   // 3) Opsi sumber dana: upsert.

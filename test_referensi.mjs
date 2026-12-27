@@ -1,3 +1,5 @@
+import { saringCari } from './src/lib/saring-cari.ts';
+import { potongBaris } from './src/lib/backup.ts';
 import { MASTERS, mapImportRows, cleanCode, cleanText } from './src/lib/referensi.ts';
 let pass=0, fail=0; const ok=(c,m)=>{c?(pass++,console.log('  \u2713 '+m)):(fail++,console.log('  \u2717 '+m));};
 
@@ -45,5 +47,16 @@ const akunHdr = mapImportRows(MASTERS.akun, [['kode_akun','nama_akun','kategori_
 ok(akunHdr.length===1 && akunHdr[0].values.kode_akun==='521211','header Akun (kode_akun) dilewati');
 const subHdr = mapImportRows(MASTERS.sub_komponen, [['kode_komponen','kode_sub_komponen','nama_sub_komponen'],['051','A','Angkatan 42']]).rows;
 ok(subHdr.length===1 && subHdr[0].parentCode==='051','header Sub Komponen dilewati');
+
+// Kata cari dikutip: koma & kurung dulu membuat pencarian error.
+ok(saringCari(['kode','nama'],' makan, (minum) ')==='kode.ilike."%makan, (minum)%",nama.ilike."%makan, (minum)%"','pencarian berisi koma & kurung aman');
+ok(saringCari(['a'],'x"y\\z')==='a.ilike."%x\\"y\\\\z%"','tanda kutip & garis miring di-escape');
+
+// Backup dipecah kecil agar tidak melebihi batas permintaan server.
+const baris = Array.from({length:1200},(_,i)=>({id:i}));
+const pt = potongBaris(baris);
+ok(pt.length===3 && pt.flat().length===1200 && pt.flat().every((r,i)=>r.id===i),'potongan backup: maks 500 baris, urutan & jumlah utuh');
+const besar = potongBaris(Array.from({length:10},(_,i)=>({id:i,t:'x'.repeat(400000)})));
+ok(besar.every(p=>JSON.stringify(p).length<1600000) && besar.flat().length===10,'potongan backup dibatasi ±1,5 MB');
 
 console.log('\nHasil: '+pass+' lulus, '+fail+' gagal'); process.exit(fail?1:0);

@@ -86,6 +86,24 @@ export function orderStrukturRows(rows: Row[]): Row[] {
   );
 }
 
+/** Pecah baris menjadi potongan kecil: paling banyak 500 baris dan ±1,5 MB. */
+export function potongBaris(rows: Row[], maksBaris = 500, maksHuruf = 1_500_000): Row[][] {
+  const hasil: Row[][] = [];
+  let isi = 0;
+  for (const r of rows) {
+    const n = JSON.stringify(r).length;
+    const akhir = hasil[hasil.length - 1];
+    if (!akhir || akhir.length >= maksBaris || isi + n > maksHuruf) {
+      hasil.push([r]);
+      isi = n;
+    } else {
+      akhir.push(r);
+      isi += n;
+    }
+  }
+  return hasil;
+}
+
 /** Validasi bahwa objek adalah berkas backup SIRANGGA yang sah. */
 export function isValidBackup(x: unknown): x is BackupFile {
   const b = x as BackupFile | null;

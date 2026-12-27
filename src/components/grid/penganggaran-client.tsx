@@ -532,7 +532,7 @@ export function PenganggaranClient({
       for (const id of subtreeIds(rows, n.id)) toDelete.add(id);
     setSyncing(true);
     try {
-      await deleteNodes([...toDelete]);
+      await deleteNodes(checkedRoots.map((n) => n.id));
       setCheckedIds(new Set());
       setClip(null);
       select(null);
@@ -1089,7 +1089,7 @@ export function PenganggaranClient({
     const target = new Set(toDelete);
     setSyncing(true);
     try {
-      await deleteNodes(toDelete);
+      await deleteNodes([selectedRow.ref.id]);
       select(null);
       // REKONSILIASI dari database (bukan sekadar buang lokal). Penting: DELETE
       // yang mengenai 0 baris (mis. ditolak diam-diam oleh izin/koneksi) TIDAK

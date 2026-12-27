@@ -48,6 +48,8 @@ ok(newProg.parent_id === null, "PROGRAM.parent = null");
 // field penting ikut tersalin
 ok(newDet.jumlah === 1000 && newDet.volume === 1 && newDet.harga === 1000, "nilai detail tersalin");
 ok(newProg.referensi_id === "rp", "referensi_id tersalin");
+const rinci = [{ qty: 2, sat: "org" }, { qty: 3, sat: "hr" }];
+ok(remapStruktur([{ ...rows[0], volume_rincian: rinci }], "T", () => "x")[0][0].volume_rincian === rinci, "rincian volume ikut tersalin");
 
 console.log("\nHasil: " + pass + " lulus, " + fail + " gagal");
 if (fail > 0) process.exit(1);

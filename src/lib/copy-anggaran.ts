@@ -31,6 +31,7 @@ export interface CopyRecord {
   jumlah: number;
   sumber_dana: string | null;
   jenis_belanja: string | null;
+  volume_rincian: unknown;
   urutan: number;
 }
 
@@ -67,6 +68,7 @@ export function remapStruktur(
       jumlah: r.jumlah,
       sumber_dana: r.sumber_dana,
       jenis_belanja: r.jenis_belanja,
+      volume_rincian: (r as { volume_rincian?: unknown }).volume_rincian ?? null,
       urutan: r.urutan,
     };
     const arr = byLevel.get(d) ?? [];

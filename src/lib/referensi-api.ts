@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MASTERS, type MasterDef, type ParsedRow } from "@/lib/referensi";
+import { saringCari } from "@/lib/saring-cari";
 
 // Client longgar: tipe tabel belum memetakan Insert/Update (hindari error 'never').
 const sb = (): SupabaseClient => createClient() as unknown as SupabaseClient;
@@ -38,7 +39,7 @@ export async function listMaster(
 
   let query = sb().from(def.table).select(sel, { count: "exact" });
   if (q.trim())
-    query = query.or(`${def.kodeCol}.ilike.%${q}%,${def.namaCol}.ilike.%${q}%`);
+    query = query.or(saringCari([def.kodeCol, def.namaCol], q));
   query = query
     .order(def.kodeCol, { ascending: true })
     .range(from, from + perPage - 1);
