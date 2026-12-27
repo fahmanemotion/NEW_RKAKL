@@ -10,6 +10,7 @@ import { sheetToStyledHtml } from "@/lib/xlsx-preview";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase";
 import { fmtN } from "@/lib/constants";
+import { teksTglTtd, type PengaturanTgl } from "@/lib/tgl-ttd";
 import {
   buildRabPerKomponen,
   buildRabPerSubKomponen,
@@ -34,7 +35,7 @@ interface Signers {
   kiri: Signer;
   kanan: Signer;
   kota: string;
-  tanggal?: Date; // bila kosong → pakai hari ini
+  tanggal?: string; // teks siap cetak; bila kosong → tanggal hari ini
 }
 const DEFAULT_SIGNERS: Signers = {
   kiri: {
@@ -51,11 +52,6 @@ const DEFAULT_SIGNERS: Signers = {
   },
   kota: "Makassar",
 };
-const BULAN = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-];
-
 interface Ctx {
   satker: string;
   satkerKode: string;
@@ -193,7 +189,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
   const [kananId, setKananId] = React.useState("");
   // Pengaturan tempat & tanggal RAB (dari menu Referensi → Tempat & Tgl)
   const [kotaRab, setKotaRab] = React.useState(DEFAULT_SIGNERS.kota);
-  const [tglRab, setTglRab] = React.useState<string>(""); // ISO yyyy-mm-dd, "" = hari ini
+  const [tglRab, setTglRab] = React.useState<PengaturanTgl | null>(null); // null = hari ini
   React.useEffect(() => {
     let alive = true;
     (async () => {
@@ -201,12 +197,12 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
         const sb = createClient();
         const { data } = await sb
           .from("pengaturan_rab")
-          .select("kota, tanggal")
+          .select("kota, hari, bulan, tahun")
           .eq("id", 1)
           .maybeSingle();
         if (!alive || !data) return;
         if (data.kota) setKotaRab(data.kota);
-        setTglRab(data.tanggal ?? "");
+        setTglRab(data);
       } catch {
         /* pakai default */
       }
@@ -251,7 +247,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
     kiri: kiriP ? toSigner(kiriP) : DEFAULT_SIGNERS.kiri,
     kanan: kananP ? toSigner(kananP) : DEFAULT_SIGNERS.kanan,
     kota: kotaRab,
-    tanggal: tglRab ? new Date(tglRab + "T00:00:00") : undefined,
+    tanggal: teksTglTtd(tglRab),
   };
 
   return (
@@ -544,8 +540,7 @@ function buildRabSheet(XLSX: XLSXModule, unit: RabUnit, ctx: Ctx, signers: Signe
   const RIN = [C, D, E, F, G, H, I, J, K, L, Mm, Nn, O, P]; // 14 kolom rincian
   const aoa: (string | number | null)[][] = [];
   const er = () => new Array(NC).fill(null);
-  const now = signers.tanggal ?? new Date();
-  const tgl = `${signers.kota}, ${now.getDate()} ${BULAN[now.getMonth()]} ${now.getFullYear()}`;
+  const tgl = `${signers.kota}, ${signers.tanggal ?? teksTglTtd(null)}`;
 
   let r = er(); r[A] = "RINCIAN ANGGARAN BELANJA"; aoa.push(r);
   r = er(); r[A] = `KELUARAN (OUTPUT) KEGIATAN T.A. ${ctx.tahun}`; aoa.push(r);

@@ -122,6 +122,7 @@ export type AuditLogRow = {
 }
 export type PengaturanRabRow = {
   id: number; kota: string; tanggal: string | null; updated_at: string;
+  hari: number | null; bulan: number | null; tahun: number | null;
 }
 export type UserSessionRow = {
   user_id: string; session_id: string; user_agent: string | null;

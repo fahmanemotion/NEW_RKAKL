@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { terbilang } from "./rab-data";
+import { teksTglTtd, uraiTglTtd, type PengaturanTgl } from "./tgl-ttd";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
 import { compareKodeHuruf } from "./kode-sort";
 import { cocokkanBank, kodePenuh, normKomp, samaRo, type IsiSendiri } from "./tor-cocok";
@@ -56,11 +57,9 @@ function joinKode(parts: (string | null | undefined)[]): string {
   }
   return segs.join(".");
 }
-/** "Kota, DD Bulan YYYY" (Indonesia). tanggal ISO opsional → default hari ini. */
-function fmtTempatTgl(kota: string, tanggalIso: string | null): string {
-  const bln = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-  const d = tanggalIso ? new Date(tanggalIso + "T00:00:00") : new Date();
-  const tgl = `${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}`;
+/** "Kota, DD Bulan YYYY" sesuai pengaturan Referensi → Tempat & Tgl. */
+function fmtTempatTgl(kota: string, pengaturan: Partial<PengaturanTgl> | null): string {
+  const tgl = teksTglTtd(pengaturan);
   return kota ? `${kota}, ${tgl}` : tgl;
 }
 
@@ -172,7 +171,7 @@ async function loadContext(usulanId: string) {
       "komponen, unit_eselon, indikator_ro, indikator_kro, sasaran_program, indikator_kinerja_program, sasaran_kegiatan, indikator_kinerja_kegiatan",
     ),
     sb().from("master_penandatangan").select("nama, jabatan, pangkat_golongan, nip, peran").order("nama"),
-    sb().from("pengaturan_rab").select("kota, tanggal").limit(1).maybeSingle(),
+    sb().from("pengaturan_rab").select("kota, hari, bulan, tahun").limit(1).maybeSingle(),
     sb().from("tor_narasi").select("komponen_id, section_id, teks").eq("usulan_id", usulanId),
     sb().from("tor_tahapan").select("komponen_id, nama, urutan, bulan_mulai, bulan_selesai").eq("usulan_id", usulanId).order("urutan"),
     sb().from("tor_komponen_opsi").select("komponen_id, sumber_dana").eq("usulan_id", usulanId),
@@ -352,14 +351,10 @@ function bangunTor(
         : "";
   const tahun = String(u?.tahun_anggaran ?? "");
   // Tahun pada COVER ("Kota, TAHUN") = tahun DISUSUN, BUKAN tahun pagu/anggaran.
-  // Diambil dari tanggal pengaturan RAB (Referensi → Tempat & Tgl) bila diisi,
+  // Diambil dari tahun tanda tangan (Referensi → Tempat & Tgl) bila diisi,
   // selain itu tahun berjalan. Prosedur ini memastikan tahun cover tak lagi
   // keliru mengikuti tahun pagu.
-  const tahunSusun = String(
-    pgr?.tanggal
-      ? new Date(pgr.tanggal + "T00:00:00").getFullYear()
-      : new Date().getFullYear(),
-  );
+  const tahunSusun = String(uraiTglTtd(pgr).tahun);
   // Cover: kode mulai dari Kegiatan → kegiatan.KRO.RO.komponen.
   const kodeKomp = joinKode([
     kegiatanNode?.kode || u?.kegiatan?.kode_kegiatan,
@@ -400,7 +395,7 @@ function bangunTor(
     TERBILANG: totalKomp ? titleCase(terbilang(Math.round(totalKomp))) : "",
     SUMBER_DANA: labelSumberDana(sumberDana),
     RINCIAN_DANA: rincianDana,
-    TEMPAT_TGL_TTD: fmtTempatTgl(cityName(pgr?.kota || satker?.lokus || ""), pgr?.tanggal ?? null),
+    TEMPAT_TGL_TTD: fmtTempatTgl(cityName(pgr?.kota || satker?.lokus || ""), pgr ?? null),
     TTD1_JABATAN: t1.jabatan || "",
     TTD1_NAMA: t1.nama || "",
     TTD1_NIP: t1.nip || "",

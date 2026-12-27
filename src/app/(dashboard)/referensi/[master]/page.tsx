@@ -85,12 +85,12 @@ export default async function Page({ params }: { params: Promise<{ master: strin
     );
   }
 
-  // Menu "Tempat & Tgl" = pengaturan tempat (kota) & tanggal yang dicetak di RAB.
+  // Menu "Tempat & Tgl" = pengaturan tempat (kota) & tanggal tanda tangan di RAB, TOR, dan POK.
   if (master === 'tempat-tanggal') {
     return (
       <Shell
         title="Referensi Tempat & Tanggal"
-        subtitle="Atur tempat (kota) & tanggal yang dicetak pada laporan RAB."
+        subtitle="Atur tempat (kota) & tanggal tanda tangan yang dicetak pada RAB, TOR, dan POK."
       >
         <TempatTanggalManager />
       </Shell>

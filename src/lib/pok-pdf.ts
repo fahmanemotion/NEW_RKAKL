@@ -6,7 +6,6 @@ import type { jsPDF } from "jspdf";
 import {
   angkaPok,
   bagiHalaman,
-  tanggalPok,
   type PokBaris,
   type PokIdentitas,
   type PokTipe,
@@ -190,7 +189,8 @@ export function gambarPok(doc: jsPDF, baris: PokBaris[], total: number, id: PokI
   );
   const tengahTtd = 485;
   huruf("normal", 8);
-  doc.text(teksAman(`${id.kota.toUpperCase()}, ${tanggalPok(id.tanggal)}`), tengahTtd, 686, { align: "center" });
+  // teksAman() meringkas spasi, jadi ruang kosong tanggal ditambahkan sesudahnya.
+  doc.text(`${teksAman(id.kota.toUpperCase())}, ${id.tanggal.replace(/\u00a0/g, " ")}`, tengahTtd, 686, { align: "center" });
   if (id.pejabat) {
     const nama = teksAman(id.pejabat.nama);
     huruf("bold", 8);

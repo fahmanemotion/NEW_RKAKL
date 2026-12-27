@@ -44,7 +44,7 @@ export interface PokIdentitas {
   satkerKode: string;
   satkerNama: string;
   kota: string;
-  tanggal: Date;
+  tanggal: string; // sudah jadi teks, lihat teksTglTtd()
   pejabat: PokPejabat | null;
 }
 
@@ -209,9 +209,3 @@ export function bagiHalaman(
   return halaman;
 }
 
-const BULAN = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-];
-export const tanggalPok = (d: Date): string =>
-  `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;

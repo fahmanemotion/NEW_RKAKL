@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { buildKertasKerja } from "./src/lib/kertas-kerja.ts";
 import {
-  angkaPok, volumePok, namaLokasi, tandaKomponen, tanggalPok, buildPokBaris, bagiHalaman,
+  angkaPok, volumePok, namaLokasi, tandaKomponen, buildPokBaris, bagiHalaman,
 } from "./src/lib/pok.ts";
 import { gambarPok, teksAman } from "./src/lib/pok-pdf.ts";
 
@@ -17,7 +17,6 @@ ok(namaLokasi("19.51-KOTA MAKASSAR") === "KOTA MAKASSAR", "kode lokasi dibuang")
 ok(namaLokasi("KOTA MAKASSAR") === "KOTA MAKASSAR", "lokasi tanpa kode tetap");
 ok(tandaKomponen("Utama") === "U" && tandaKomponen(null) === "U", "komponen utama / belum diisi → U");
 ok(tandaKomponen("Pendukung") === "P" && tandaKomponen("Penunjang") === "P", "pendukung / penunjang → P");
-ok(tanggalPok(new Date(2025, 0, 13)) === "13 Januari 2025", "tanggal bahasa Indonesia");
 ok(teksAman("A \u2192 B \u2265 2\u00a0m\u00b2 \u2013 x") === "A -> B >= 2 m\u00b2 \u2013 x", "karakter di luar font diganti");
 
 const N = (id, parent_id, level, kode, uraian, x = {}) =>
@@ -76,7 +75,7 @@ ok(bagiHalaman([b("PROGRAM"), b("KEGIATAN"), b("KRO")], [300, 300, 300], 528).fl
 console.log("gambarPok:");
 const id = {
   tahun: 2027, kementerianKode: "022", kementerianNama: "Kementerian Perhubungan", unitKode: "12", unitNama: "BPSDMP",
-  satkerKode: "287494", satkerNama: "Politeknik", kota: "Makassar", tanggal: new Date(2027, 0, 13),
+  satkerKode: "287494", satkerNama: "Politeknik", kota: "Makassar", tanggal: "13 Januari 2027",
   pejabat: { nama: "Pejabat Uji, M.Pd", pangkat: "Pembina (IV/a)", nip: "19700101 200001 1 001" },
 };
 const cetak = (brs, total, ident = id) => {
@@ -89,6 +88,8 @@ ok(h1.n === 1, "usulan kecil → satu halaman");
 ok(h1.teks.includes("RINCIAN KERTAS KERJA SATKER T.A. 2027") && h1.teks.includes("(\\(287494\\))"), "judul & kode satker tercetak");
 ok(h1.teks.includes(`(${angkaPok(kk.totalJumlah)})`), "alokasi = total usulan: " + angkaPok(kk.totalJumlah));
 ok(h1.teks.includes("(MAKASSAR, 13 Januari 2027)") && h1.teks.includes("197001012000011001"), "tempat, tanggal, dan NIP tercetak");
+const kosong = cetak(baris, 1, { ...id, tanggal: "\u00a0".repeat(10) + " Januari 2027" }).teks;
+ok(kosong.includes(`(MAKASSAR, ${" ".repeat(11)}Januari 2027)`), "tanggal dikosongkan \u2192 ruang tulis tidak diringkas");
 ok(cetak(baris, 1, { ...id, pejabat: null }).n === 1, "tanpa KPA di Referensi tetap bisa dicetak");
 ok(cetak([], 0).n === 1, "tanpa rincian tetap menghasilkan satu halaman");
 

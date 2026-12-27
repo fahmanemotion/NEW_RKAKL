@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase";
 import { labelKppn, LOKUS_BAWAAN } from "@/lib/constants";
+import { teksTglTtd } from "@/lib/tgl-ttd";
 import type { UsulanStruktur } from "@/types/database";
 import type { PokIdentitas, PokOpsi } from "@/lib/pok";
 
@@ -34,7 +35,7 @@ export async function ambilDataPok(
       .eq("id", usulanId)
       .single(),
     sb.from("master_penandatangan").select("nama, jabatan, pangkat_golongan, nip, peran").order("nama"),
-    sb.from("pengaturan_rab").select("kota, tanggal").eq("id", 1).maybeSingle(),
+    sb.from("pengaturan_rab").select("kota, hari, bulan, tahun").eq("id", 1).maybeSingle(),
     sb.from("master_komponen").select("id, jenis").not("jenis", "is", null),
   ]);
   for (const r of [usulan, pejabat, pengaturan, komponen]) if (r.error) throw r.error;
@@ -47,7 +48,6 @@ export async function ambilDataPok(
     daftar.find((p) => p.peran?.trim().toLowerCase() === "kpa") ??
     daftar.find((p) => /kuasa pengguna anggaran/i.test(p.jabatan ?? "")) ??
     null;
-  const tanggal = pengaturan.data?.tanggal as string | null | undefined;
 
   const jenis = new Map(
     ((komponen.data ?? []) as { id: string; jenis: string | null }[]).map((k) => [k.id, k.jenis]),
@@ -69,7 +69,7 @@ export async function ambilDataPok(
       satkerKode: satker?.kode_satker ?? "",
       satkerNama: satker?.nama_satker ?? "",
       kota: (pengaturan.data?.kota as string | undefined) || "Makassar",
-      tanggal: tanggal ? new Date(`${tanggal}T00:00:00`) : new Date(),
+      tanggal: teksTglTtd(pengaturan.data),
       pejabat: kpa && { nama: kpa.nama, pangkat: kpa.pangkat_golongan ?? "", nip: kpa.nip ?? "" },
     },
     opsi: {
