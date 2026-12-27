@@ -310,6 +310,7 @@ export function DashboardClient({
                   {[
                     { label: "RM", value: sum.rm },
                     { label: "BLU", value: sum.blu },
+                    { label: "SBSN", value: sum.sbsn },
                   ]
                     .filter((x) => x.value > 0)
                     .map((x) => (

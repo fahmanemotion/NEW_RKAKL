@@ -3,6 +3,8 @@
 // dirangkai jadi instruksi untuk AI agar narasi mengisi halaman sesuai aturan TOR.
 // Modul murni (tanpa dependensi) sehingga mudah diuji dan dipakai di server/klien.
 
+import type { SumberDana } from "./sumber-dana.ts";
+
 /** Perkiraan kepadatan: A4, Arial 12pt, spasi 1,5. Dipakai menurunkan target kata. */
 export const WORDS_PER_PAGE = 350;
 
@@ -148,7 +150,7 @@ export interface TorPromptContext {
   satuan?: string;
   anggaran?: string;
   tahun?: string;
-  sumberDana?: "RM" | "BLU" | "RM_BLU";
+  sumberDana?: SumberDana;
 }
 
 function fmtPages(p: number): string {

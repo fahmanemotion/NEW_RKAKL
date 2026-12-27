@@ -13,9 +13,9 @@ import {
   loadTorTemplate,
   saveTorIsi,
   type IndeksPustaka,
-  type SumberDana,
   type TorIsi,
 } from "@/lib/tor-isi-api";
+import type { SumberDana } from "@/lib/sumber-dana";
 import { urutkanMirip, type IsiSendiri } from "@/lib/tor-cocok";
 import { isiSendiri, type TorKomponenItem } from "@/lib/tor-data";
 import { isiPenanda, isiPenandaNarasi, nilaiProfil, type ProfilKampus } from "@/lib/tor-profil";

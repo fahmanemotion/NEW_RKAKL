@@ -24,6 +24,13 @@ ok(sum.ops === 200, 'ringkasan OPS = 200 (dari detail di bawah header)');
 ok(sum.non === 100, 'ringkasan NON = 100 (dari detail langsung)');
 ok(sum.total === 300, 'ringkasan total = 300');
 
+// SBSN punya angka sendiri, tidak lagi jatuh ke "Lainnya" (total - RM - BLU - SBSN).
+const sbsn = summarize(buildDashboardRows([
+  { id: 's1', parent_id: null, level: 'AKUN',   kode: '533111', uraian: 'Gedung', jumlah: 900, urutan: 1, sumber_dana: 'SBSN' },
+  { id: 's2', parent_id: 's1', level: 'DETAIL', kode: '', uraian: 'Fisik', jumlah: 900, urutan: 1, jenis_belanja: 'NON_OPS', sumber_dana: 'SBSN' },
+]));
+ok(sbsn.sbsn === 900 && sbsn.total - sbsn.rm - sbsn.blu - sbsn.sbsn === 0, 'SBSN dijumlahkan terpisah, sisa "Lainnya" = 0');
+
 ok(normKategori('OPS') === 'OPS' && normKategori('NON_OPS') === 'NON', 'normKategori memetakan OPS/NON_OPS dengan benar');
 
 // Tanpa header (detail langsung) tetap benar.

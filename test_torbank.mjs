@@ -6,6 +6,7 @@ import { isiPenanda, nilaiProfil, profilBawaan, lengkapiProfil, kembalikanPenand
 import PizZip from "pizzip";
 import { TOR_TEMPLATE_B64 } from "./src/lib/tor-template.ts";
 import { buangHalamanKosongAkhir } from "./src/lib/tor-docx.ts";
+import { labelSumberDana, namaSumberDana, normSumberDana, PILIHAN_SUMBER_DANA, rincianSumberDana, sumberDariBiaya, sumberTunggal } from "./src/lib/sumber-dana.ts";
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log("  \u2713 " + m)) : (fail++, console.log("  \u2717 " + m)); };
@@ -152,6 +153,15 @@ ok(!/Makassar/.test(JSON.stringify(sby)), "kampus lain tidak mewarisi data Makas
 ok(lengkapiProfil({ kota: "Gowa", aneh: 1 }, "Politeknik Ilmu Pelayaran Makassar").kota === "Gowa", "profil tersimpan menimpa bawaan");
 const bolak = Object.entries(h.narasi).every(([, t]) => kembalikanPenanda(isiPenanda(t, nilai), pip) === t);
 ok(bolak, "isi lalu kembalikan → naskah netral semula");
+
+console.log("sumber dana TOR:");
+const biaya = (RM, BLU, SBSN) => ({ RM, BLU, SBSN }), rp = (n) => `${n},-`;
+ok(sumberDariBiaya(biaya(0, 0, 9)) === "SBSN" && sumberDariBiaya(biaya(1, 2, 0)) === "RM_BLU" && sumberDariBiaya(biaya(0, 0, 0)) === null, "ditentukan dari biaya nyata, termasuk SBSN");
+ok(labelSumberDana("SBSN") === "SBSN" && namaSumberDana("SBSN") === "Surat Berharga Syariah Negara (SBSN)", "SBSN disebut SBSN, bukan RM");
+ok(labelSumberDana("RM_BLU") === "RM & BLU" && namaSumberDana("RM_BLU") === "Rupiah Murni (RM) dan Badan Layanan Umum (BLU)" && rincianSumberDana("RM_BLU", biaya(5, 7, 0), rp) === ", terdiri dari DIPA RM sebesar Rp 5,- & DIPA BLU sebesar Rp 7,-", "kalimat RM & BLU tidak berubah");
+ok(rincianSumberDana("RM_BLU_SBSN", biaya(1, 2, 3), rp) === ", terdiri dari DIPA RM sebesar Rp 1,-, DIPA BLU sebesar Rp 2,- & DIPA SBSN sebesar Rp 3,-" && rincianSumberDana("SBSN", biaya(0, 0, 3), rp) === "", "rincian hanya bila sumbernya lebih dari satu");
+ok(PILIHAN_SUMBER_DANA.every((p) => normSumberDana(p.value) === p.value) && normSumberDana("blu_rm") === "RM_BLU" && normSumberDana("??") === "RM" && normSumberDana(null) === "RM", "nilai tersimpan dibaca kembali utuh, yang asing menjadi RM");
+ok(sumberTunggal("SBSN") === "SBSN" && sumberTunggal("PNBP/BLU") === "BLU" && sumberTunggal("Rupiah Murni") === "RM" && sumberTunggal(null) === "RM" && sumberTunggal("HIBAH") === null, "isian kertas kerja dikenali");
 
 console.log("dokumen jadi:");
 const templat = new PizZip(Buffer.from(TOR_TEMPLATE_B64, "base64")).file("word/document.xml").asText(), rapi = buangHalamanKosongAkhir(templat);

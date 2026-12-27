@@ -1,6 +1,7 @@
 // SIPPT — muat & simpan isi TOR per komponen: narasi bagian, matriks tahapan,
-// dan pilihan sumber dana (RM/BLU). Dipakai oleh form editor isi TOR.
+// dan pilihan sumber dana. Dipakai oleh form editor isi TOR.
 import { createClient } from "@/lib/supabase";
+import { normSumberDana, type SumberDana } from "./sumber-dana";
 import { TOR_SECTIONS } from "./tor-ai-sections";
 import { cocokkanBank, kunciBank, type CaraCocok, type IndeksBank } from "./tor-cocok";
 import { kembalikanPenanda, lengkapiProfil, type ProfilKampus } from "./tor-profil";
@@ -10,16 +11,6 @@ export interface TorTahapanRow {
   nama: string;
   bulan_mulai: number;
   bulan_selesai: number;
-}
-
-/** Sumber dana Bagian E. 'RM_BLU' = dibiayai DUA DIPA sekaligus (RM & BLU). */
-export type SumberDana = "RM" | "BLU" | "RM_BLU";
-
-/** Batasi ke nilai yang dikenal; selain itu jatuh ke 'RM'. */
-export function normSumberDana(v: unknown): SumberDana {
-  const s = String(v ?? "").toUpperCase();
-  if (s === "RM_BLU" || s === "BLU" || s === "RM") return s as SumberDana;
-  return "RM";
 }
 
 export interface TorIsi {

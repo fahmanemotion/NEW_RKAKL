@@ -67,12 +67,13 @@ export function TotalCard({
   tahap: string | null;
   onTahap: (t: string) => void;
 }) {
-  const lainnya = Math.max(0, sum.total - sum.rm - sum.blu);
+  const lainnya = Math.max(0, sum.total - sum.rm - sum.blu - sum.sbsn);
   const sumber = [
     { label: "RM", value: sum.rm, cls: "bg-brand-100" },
     { label: "BLU", value: sum.blu, cls: "bg-peach-400" },
-    // Pembulatan desimal tidak dihitung sebagai "Lainnya".
-    { label: "Lainnya", value: lainnya >= 1 ? lainnya : 0, cls: "bg-navy-950" },
+    { label: "SBSN", value: sum.sbsn, cls: "bg-navy-950" },
+    // Hanya muncul bila ada akun tanpa sumber dana yang dikenal; pembulatan desimal diabaikan.
+    { label: "Lainnya", value: lainnya >= 1 ? lainnya : 0, cls: "bg-white/40" },
   ].filter((s) => s.value > 0);
 
   return (

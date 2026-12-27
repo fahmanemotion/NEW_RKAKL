@@ -5,7 +5,11 @@ import { terbilang } from "./rab-data";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
 import { compareKodeHuruf } from "./kode-sort";
 import { cocokkanBank, kodePenuh, normKomp, samaRo, type IsiSendiri } from "./tor-cocok";
-import { ambilNaskah, listIndeksPustaka, normSumberDana, type SumberDana, type TorIsi } from "./tor-isi-api";
+import { ambilNaskah, listIndeksPustaka, type TorIsi } from "./tor-isi-api";
+import {
+  labelSumberDana, namaSumberDana, normSumberDana, rincianSumberDana, sumberDariBiaya, sumberTunggal,
+  type BiayaSumber, type SumberDana,
+} from "./sumber-dana";
 import { bagianKosong, BAGIAN_TOR, gabungNarasi, type BagianTor, type IdentitasTor } from "./tor-bank";
 import { isiPenanda, isiPenandaNarasi, lengkapiProfil, nilaiProfil } from "./tor-profil";
 
@@ -68,33 +72,19 @@ function cmpKode(a: string | null | undefined, b: string | null | undefined): nu
   return String(a || "").localeCompare(String(b || ""), "id", { numeric: true, sensitivity: "base" });
 }
 
-/** Label sumber dana untuk narasi Bagian E. */
-/** Sebutan sumber dana di dalam kalimat narasi. */
-const NAMA_SUMBER_DANA: Record<SumberDana, string> = {
-  RM: "Rupiah Murni (RM)",
-  BLU: "Badan Layanan Umum (BLU)",
-  RM_BLU: "Rupiah Murni (RM) dan Badan Layanan Umum (BLU)",
-};
-function labelSumberDana(v: string): string {
-  return v === "RM_BLU" ? "RM & BLU" : v === "BLU" ? "BLU" : "RM";
-}
-
 /**
  * Pecah biaya sebuah komponen menurut sumber dana DIPA-nya.
  * Dijumlah pada level AKUN (bukan DETAIL) karena `jumlah` AKUN sudah merupakan
  * rollup detail di bawahnya — menjumlah keduanya akan dobel. Sumber dana memang
  * hanya tersimpan pada AKUN dan diwarisi detail-nya.
  */
-function biayaPerSumber(anak: Map<string, StrukturRow[]>, komponenId: string): { rm: number; blu: number; lain: number } {
-  const out = { rm: 0, blu: 0, lain: 0 };
+function biayaPerSumber(anak: Map<string, StrukturRow[]>, komponenId: string): BiayaSumber {
+  const out: BiayaSumber = { RM: 0, BLU: 0, SBSN: 0 };
   const telusuri = (id: string) => {
     for (const r of anak.get(id) ?? []) {
       if (r.level === "AKUN") {
-        const s = String(r.sumber_dana || "").toUpperCase();
-        const n = Number(r.jumlah || 0);
-        if (s.includes("BLU")) out.blu += n;
-        else if (s.includes("RM") || s.includes("RUPIAH") || !s) out.rm += n;
-        else out.lain += n;
+        const s = sumberTunggal(r.sumber_dana);
+        if (s) out[s] += Number(r.jumlah || 0);
         continue; // jangan turun ke detail — sudah terhitung di jumlah AKUN
       }
       telusuri(r.id);
@@ -117,8 +107,7 @@ function kelompokAnak(rows: StrukturRow[]): Map<string, StrukturRow[]> {
 
 /** Sumber dana menurut kertas kerja; null bila belum ada biaya pada komponen. */
 function sumberDanaKertas(anak: Map<string, StrukturRow[]>, komponenId: string): SumberDana | null {
-  const { rm, blu } = biayaPerSumber(anak, komponenId);
-  return rm > 0 && blu > 0 ? "RM_BLU" : blu > 0 ? "BLU" : rm > 0 ? "RM" : null;
+  return sumberDariBiaya(biayaPerSumber(anak, komponenId));
 }
 
 interface StrukturRow {
@@ -319,14 +308,10 @@ function bangunTor(
   const tahapan: TahapanRow[] = (jadwal.length ? jadwal : (naskah?.tahapan ?? []))
     .map((r) => ({ nama: r.nama, bulanMulai: Number(r.bulan_mulai || 0), bulanSelesai: Number(r.bulan_selesai || 0) }));
   const sumberDana = item.sumberDana ?? naskah?.sumberDana ?? "RM";
-  // Bagian E: bila komponen dibiayai DUA DIPA (RM & BLU), sebutkan rincian
+  // Bagian E: bila komponen dibiayai lebih dari satu sumber, sebutkan rincian
   // nominal tiap sumber setelah total. Nilainya dihitung dari kertas kerja,
   // bukan diketik manual, agar tak pernah beda dengan RAB terlampir.
-  const bagi = sumberDana === "RM_BLU" ? biayaPerSumber(kelompokAnak(rows), komponenId) : null;
-  const rincianDana =
-    bagi && (bagi.rm > 0 || bagi.blu > 0)
-      ? `, terdiri dari DIPA RM sebesar Rp ${fmtRupiah(bagi.rm)} & DIPA BLU sebesar Rp ${fmtRupiah(bagi.blu)}`
-      : "";
+  const rincianDana = rincianSumberDana(sumberDana, biayaPerSumber(kelompokAnak(rows), komponenId), fmtRupiah);
   // Penempatan tanda tangan: kiri = peran "Mengetahui", kanan = "KPA".
   // Bila peran belum diisi, pakai dua penandatangan pertama.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -451,7 +436,7 @@ function bangunTor(
     ...nilaiProfil(lengkapiProfil(satker?.profil_tor, satker?.nama_satker ?? "")),
     TAHUN: tahun,
     VOLUME: tokens.VOL_KOMP ?? "",
-    SUMBER_DANA: NAMA_SUMBER_DANA[sumberDana],
+    SUMBER_DANA: namaSumberDana(sumberDana),
   };
 
   return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi: isiPenandaNarasi(narasi, nilai), tahapan: tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) })), kosong: bagianKosong(narasi) };

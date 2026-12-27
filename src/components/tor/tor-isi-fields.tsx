@@ -3,7 +3,8 @@ import React from "react";
 import { Button, Input, Select } from "@/components/ui";
 import { Plus, Trash2, List } from "lucide-react";
 import { TOR_SECTIONS, wordTargets } from "@/lib/tor-ai-sections";
-import { DEFAULT_TAHAPAN, normSumberDana, type TorIsi, type TorTahapanRow } from "@/lib/tor-isi-api";
+import { normSumberDana, pecahSumberDana, PILIHAN_SUMBER_DANA } from "@/lib/sumber-dana";
+import { DEFAULT_TAHAPAN, type TorIsi, type TorTahapanRow } from "@/lib/tor-isi-api";
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
 
@@ -93,17 +94,16 @@ export function TorIsiFields({
         <Select
           value={isi.sumberDana}
           onChange={(e) => setIsi((s) => ({ ...s, sumberDana: normSumberDana(e.target.value) }))}
-          className="w-56"
+          className="w-full max-w-xs"
         >
-          <option value="RM">RM — Rupiah Murni</option>
-          <option value="BLU">BLU — PNBP/BLU</option>
-          <option value="RM_BLU">RM &amp; BLU — dua sumber DIPA</option>
+          {PILIHAN_SUMBER_DANA.map((p) => (
+            <option key={p.value} value={p.value}>{p.label}</option>
+          ))}
         </Select>
       </div>
-      {isi.sumberDana === "RM_BLU" && (
+      {pecahSumberDana(isi.sumberDana).length > 1 && (
         <p className="-mt-2 text-xs text-muted-foreground">
-          Narasi Bagian E akan menyebut total biaya beserta rinciannya: berapa dari DIPA RM dan
-          berapa dari DIPA BLU. Nilainya dihitung otomatis dari sumber dana tiap akun di kertas kerja.
+          Narasi Bagian E akan menyebut total biaya beserta rincian tiap sumber dana. Nilainya dihitung otomatis dari sumber dana tiap akun di kertas kerja.
         </p>
       )}
 

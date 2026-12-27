@@ -240,6 +240,7 @@ export interface DashSummary {
   non: number;
   rm: number;
   blu: number;
+  sbsn: number;
   pegawai: number;
   barang: number;
   modal: number;
@@ -254,6 +255,7 @@ export function summarize(rows: DashAkunRow[]): DashSummary {
     non: 0,
     rm: 0,
     blu: 0,
+    sbsn: 0,
     pegawai: 0,
     barang: 0,
     modal: 0,
@@ -266,6 +268,7 @@ export function summarize(rows: DashAkunRow[]): DashSummary {
       else if (d.kategori === "NON") s.non += d.pagu;
       if (d.sumber === "RM") s.rm += d.pagu;
       else if (d.sumber === "BLU") s.blu += d.pagu;
+      else if (d.sumber === "SBSN") s.sbsn += d.pagu;
     });
     // Bila akun tak punya detail, hitung pagu akun ke total saja.
     if (a.details.length === 0) s.total += a.pagu;
