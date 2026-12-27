@@ -1,8 +1,11 @@
 import {
-  uraiTorBank, uraiNamaBerkas, netralkanKampus, buangProfil, pilihNama, perluDiperiksa, BAGIAN_TOR,
+  uraiTorBank, bagianKosong, gabungNarasi, uraiNamaBerkas, netralkanKampus, buangProfil, pilihNama, perluDiperiksa, BAGIAN_TOR,
 } from "./src/lib/tor-bank.ts";
 import { cocokkanBank, kunciBank, kodePenuh, normKomp, statusTor, urutkanMirip, samaRo } from "./src/lib/tor-cocok.ts";
 import { isiPenanda, nilaiProfil, profilBawaan, lengkapiProfil, kembalikanPenanda } from "./src/lib/tor-profil.ts";
+import PizZip from "pizzip";
+import { TOR_TEMPLATE_B64 } from "./src/lib/tor-template.ts";
+import { buangHalamanKosongAkhir } from "./src/lib/tor-docx.ts";
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log("  \u2713 " + m)) : (fail++, console.log("  \u2717 " + m)); };
@@ -128,8 +131,12 @@ ok(kodePenuh("3996", "3996.DCB", "3996.DCB.011", "051") === "3996.DCB.011.051" &
 ok(normKomp("Diklat Pelaut - I (DP-I) Nautika") === "diklat pelaut i nautika", "normalisasi nama");
 
 const b0 = { kode: "3996.SAB.005.065", komponen_nama: "x", komponen_key: "x", status: "siap" };
-ok(statusTor(true, null) === "sendiri" && statusTor(false, null) === "kosong" && statusTor(false, { baris: b0, cara: "kode" }) === "siap", "status: diisi sendiri, kosong, siap");
-ok(statusTor(false, { baris: b0, cara: "mirip" }) === "periksa" && statusTor(false, { baris: { ...b0, status: "periksa" }, cara: "kode" }) === "periksa", "status: hanya mirip atau bertanda → perlu diperiksa");
+ok(statusTor("penuh", null) === "sendiri" && statusTor("belum", null) === "kosong" && statusTor("belum", { baris: b0, cara: "kode" }) === "siap", "status: diisi sendiri, kosong, siap");
+ok(statusTor("belum", { baris: b0, cara: "mirip" }) === "periksa" && statusTor("belum", { baris: { ...b0, status: "periksa" }, cara: "kode" }) === "periksa", "status: hanya mirip atau bertanda → perlu diperiksa");
+ok(statusTor("sebagian", { baris: b0, cara: "kode" }) === "siap" && statusTor("sebagian", null) === "periksa", "terisi sebagian: siap bila pustaka melengkapi, selain itu perlu diperiksa");
+const sebagian = { DASAR_HUKUM: "milik sendiri", GAMBARAN_UMUM: "  " }, gab = gabungNarasi(sebagian, h.narasi);
+ok(gab.DASAR_HUKUM === "milik sendiri" && gab.GAMBARAN_UMUM === h.narasi.GAMBARAN_UMUM && bagianKosong(gab).length === 0, "tulisan sendiri dipertahankan, bagian kosong dilengkapi dari pustaka");
+ok(bagianKosong(sebagian).length === 8 && bagianKosong(null).length === 9 && bagianKosong(gabungNarasi(sebagian, null)).length === 8, "bagian yang tetap kosong terhitung");
 ok(urutkanMirip(bank, { kode: "3996.SAB.005.066", nama: "Diklat Pelaut - III (DP-III) Pembentukan ETO" })[0].kode === "3996.SAB.005.065", "saran salinan: komponen termirip di RO yang sama lebih dulu");
 ok(samaRo("3996.SAB.005.065", "3996.SAB.005.066") && !samaRo("3996.DCB.018.053", "3996.DDA.002.052") && !samaRo(null, ""), "indikator hanya dipakai dalam RO yang sama");
 
@@ -145,6 +152,11 @@ ok(!/Makassar/.test(JSON.stringify(sby)), "kampus lain tidak mewarisi data Makas
 ok(lengkapiProfil({ kota: "Gowa", aneh: 1 }, "Politeknik Ilmu Pelayaran Makassar").kota === "Gowa", "profil tersimpan menimpa bawaan");
 const bolak = Object.entries(h.narasi).every(([, t]) => kembalikanPenanda(isiPenanda(t, nilai), pip) === t);
 ok(bolak, "isi lalu kembalikan → naskah netral semula");
+
+console.log("dokumen jadi:");
+const templat = new PizZip(Buffer.from(TOR_TEMPLATE_B64, "base64")).file("word/document.xml").asText(), rapi = buangHalamanKosongAkhir(templat);
+ok(/<\/w:sectPr><\/w:pPr><\/w:p>\s*<\/w:body>/.test(templat) && /<\/w:p><w:sectPr\b[\s\S]*<\/w:sectPr><\/w:body>/.test(rapi), "tidak ada halaman kosong di akhir dokumen");
+ok((rapi.match(/<w:sectPr/g) ?? []).length === 1 && rapi.match(/<w:pgSz[^>]*>/)[0] === templat.match(/<w:pgSz[^>]*>/)[0] && buangHalamanKosongAkhir(rapi) === rapi, "ukuran kertas & margin tetap");
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 if (fail) process.exit(1);

@@ -93,9 +93,12 @@ export function cocokkanBank<T extends IndeksBank>(
 
 /** Keadaan TOR sebuah komponen: diisi sendiri, siap dari pustaka, perlu diperiksa, atau kosong. */
 export type StatusTor = "sendiri" | "siap" | "periksa" | "kosong";
-export function statusTor(terisi: boolean, cocok: HasilCocok<IndeksBank & { status: string }> | null): StatusTor {
-  if (terisi) return "sendiri";
-  if (!cocok) return "kosong";
+/** Seberapa banyak bagian narasi yang tersimpan pada usulan itu sendiri. */
+export type IsiSendiri = "penuh" | "sebagian" | "belum";
+export function statusTor(sendiri: IsiSendiri, cocok: HasilCocok<IndeksBank & { status: string }> | null): StatusTor {
+  if (sendiri === "penuh") return "sendiri";
+  // Terisi sebagian tanpa naskah pustaka: sisanya akan kosong di dokumen.
+  if (!cocok) return sendiri === "sebagian" ? "periksa" : "kosong";
   return cocok.baris.status === "periksa" || cocok.cara === "mirip" ? "periksa" : "siap";
 }
 

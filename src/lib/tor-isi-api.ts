@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase";
 import { TOR_SECTIONS } from "./tor-ai-sections";
 import { cocokkanBank, kunciBank, type CaraCocok, type IndeksBank } from "./tor-cocok";
 import { kembalikanPenanda, lengkapiProfil, type ProfilKampus } from "./tor-profil";
-import { perluDiperiksa, type CatatanTor, type HasilBankTor, type IdentitasTor } from "./tor-bank";
+import { bagianKosong, gabungNarasi, perluDiperiksa, type CatatanTor, type HasilBankTor, type IdentitasTor } from "./tor-bank";
 
 export interface TorTahapanRow {
   nama: string;
@@ -129,10 +129,11 @@ export type StatusPustaka = "siap" | "periksa";
 
 export interface IndeksPustaka extends IndeksBank {
   status: StatusPustaka;
+  /** Nama berkas asal; null bila ditulis sendiri. */
+  sumber: string | null;
 }
 export interface TorTemplateRow extends IndeksPustaka {
   isi: TorIsi;
-  sumber: string | null;
   catatan: CatatanTor[];
   identitas: IdentitasTor | null;
   updated_at: string;
@@ -167,14 +168,24 @@ function toBaris(r: any): TorTemplateRow {
 
 /** Daftar ringkas pustaka (tanpa teks) untuk mencocokkan komponen. */
 export async function listIndeksPustaka(): Promise<IndeksPustaka[]> {
-  const { data, error } = await sb().from(TABEL).select("komponen_key, komponen_nama, kode, status");
-  if (error) throw error;
+  const [{ data, error }, { data: lama, error: galatLama }] = await Promise.all([
+    sb().from(TABEL).select("komponen_key, komponen_nama, kode, status, sumber"),
+    // Naskah versi lama (tanpa kode) selalu bertanda siap walau baru terisi sebagian.
+    sb().from(TABEL).select("komponen_key, narasi:data->narasi").is("kode", null),
+  ]);
+  if (error ?? galatLama) throw error ?? galatLama;
+  const belumLengkap = new Set(
+    ((lama ?? []) as { komponen_key: string; narasi: Record<string, string> | null }[])
+      .filter((r) => bagianKosong(r.narasi).length)
+      .map((r) => r.komponen_key),
+  );
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map((r) => ({
     komponen_key: String(r.komponen_key),
     komponen_nama: String(r.komponen_nama ?? ""),
     kode: r.kode ?? null,
-    status: normStatus(r.status),
+    status: belumLengkap.has(String(r.komponen_key)) ? "periksa" : normStatus(r.status),
+    sumber: r.sumber ?? null,
   }));
 }
 
@@ -233,7 +244,8 @@ export async function saveTorTemplate(t: {
         komponen_key: kunci,
         komponen_nama: nama,
         kode,
-        status: t.status ?? "siap",
+        // Naskah yang belum lengkap tidak boleh dianggap siap pakai.
+        status: bagianKosong(t.isi.narasi).length ? "periksa" : (t.status ?? "siap"),
         ...(t.status === "periksa" ? {} : { catatan: [] }),
         data: {
           narasi: t.isi.narasi,
@@ -283,15 +295,13 @@ export async function saveTorTemplateForUsulan(
   komponen: { id: string; uraian: string; kodeLengkap: string }[],
 ): Promise<{ saved: number }> {
   const c = sb();
-  const [{ data: n }, { data: t }, { data: o }, { data: lama, error }, profil] = await Promise.all([
+  const [{ data: n }, { data: t }, { data: o }, indeks, profil] = await Promise.all([
     c.from("tor_narasi").select("komponen_id, section_id, teks").eq("usulan_id", usulanId),
     c.from("tor_tahapan").select("komponen_id, nama, urutan, bulan_mulai, bulan_selesai").eq("usulan_id", usulanId).order("urutan"),
     c.from("tor_komponen_opsi").select("komponen_id, sumber_dana").eq("usulan_id", usulanId),
-    c.from(TABEL).select("komponen_key, komponen_nama, kode, sumber, identitas:data->identitas"),
+    listIndeksPustaka(),
     loadProfilUsulan(usulanId),
   ]);
-  if (error) throw error;
-
   const narasiByKomp = new Map<string, Record<string, string>>();
   for (const r of (n ?? []) as { komponen_id: string; section_id: string; teks: string }[]) {
     if (!(r.teks && r.teks.trim())) continue;
@@ -308,16 +318,21 @@ export async function saveTorTemplateForUsulan(
   const opsiByKomp = new Map<string, string>();
   for (const r of (o ?? []) as { komponen_id: string; sumber_dana: string }[]) opsiByKomp.set(r.komponen_id, r.sumber_dana || "RM");
 
-  type Lama = IndeksBank & { sumber: string | null; identitas: IdentitasTor | null };
-  const pustaka = (lama ?? []) as Lama[];
+  // Timpa hanya naskah yang KODEnya sama; selain itu buat baris baru.
+  const kunciLama = new Map<string, string>();
+  for (const k of komponen) {
+    const cocok = narasiByKomp.has(k.id) ? cocokkanBank(indeks, { kode: k.kodeLengkap, nama: k.uraian }) : null;
+    if (cocok?.cara === "kode") kunciLama.set(k.id, cocok.baris.komponen_key);
+  }
+  const pustaka = await ambilNaskah([...kunciLama.values()]);
   const rows = new Map<string, Record<string, unknown>>();
   const now = new Date().toISOString();
   for (const k of komponen) {
     const narasi = narasiByKomp.get(k.id);
     if (!narasi || Object.keys(narasi).length === 0) continue; // hanya komponen BERISI
-    // Timpa hanya naskah yang KODEnya sama; selain itu buat baris baru.
-    const cocok = cocokkanBank(pustaka, { kode: k.kodeLengkap, nama: k.uraian });
-    const ada = cocok?.cara === "kode" ? cocok.baris : null;
+    const ada = pustaka.get(kunciLama.get(k.id) ?? "");
+    // Bagian yang tidak diisi pada usulan ini tetap memakai naskah lama, bukan terhapus.
+    const lengkap = gabungNarasi(narasi, ada?.isi.narasi);
     const kunci = ada?.komponen_key ?? kunciBank(k.kodeLengkap, k.uraian);
     if (!kunci || rows.has(kunci)) continue; // dedup kunci dalam satu batch upsert
     rows.set(kunci, {
@@ -325,11 +340,11 @@ export async function saveTorTemplateForUsulan(
       komponen_nama: k.uraian,
       kode: k.kodeLengkap || null,
       sumber: ada?.sumber ?? null,
-      status: "siap",
+      status: bagianKosong(lengkap).length ? "periksa" : "siap",
       catatan: [],
       data: {
-        narasi,
-        tahapan: tahapanByKomp.get(k.id) ?? [],
+        narasi: lengkap,
+        tahapan: tahapanByKomp.get(k.id) ?? ada?.isi.tahapan ?? [],
         sumberDana: normSumberDana(opsiByKomp.get(k.id)),
         ...(ada?.identitas ? { identitas: ada.identitas } : {}),
       },

@@ -2,6 +2,7 @@
 // Mengisi template .docx ber-token dengan data komponen, menukar logo, lalu unduh.
 import PizZip from "pizzip";
 import { TOR_TEMPLATE_B64 } from "./tor-template";
+import { buangHalamanKosongAkhir } from "./tor-docx";
 
 function b64ToU8(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -288,7 +289,7 @@ export function generateTorBytes(
     }
   }
 
-  zip.file("word/document.xml", xml);
+  zip.file("word/document.xml", buangHalamanKosongAkhir(xml));
   if (logoU8) {
     try {
       zip.file("word/media/image1.png", logoU8, { binary: true });

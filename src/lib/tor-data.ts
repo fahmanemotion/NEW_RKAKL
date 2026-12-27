@@ -4,9 +4,9 @@ import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { terbilang } from "./rab-data";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
 import { compareKodeHuruf } from "./kode-sort";
-import { cocokkanBank, kodePenuh, normKomp, samaRo } from "./tor-cocok";
+import { cocokkanBank, kodePenuh, normKomp, samaRo, type IsiSendiri } from "./tor-cocok";
 import { ambilNaskah, listIndeksPustaka, normSumberDana, type SumberDana, type TorIsi } from "./tor-isi-api";
-import type { IdentitasTor } from "./tor-bank";
+import { bagianKosong, BAGIAN_TOR, gabungNarasi, type BagianTor, type IdentitasTor } from "./tor-bank";
 import { isiPenanda, isiPenandaNarasi, lengkapiProfil, nilaiProfil } from "./tor-profil";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -149,8 +149,8 @@ export interface TorKomponenItem {
   volume: number;
   /** Pilihan tersimpan, atau menurut akun di kertas kerja; null bila belum ada biaya. */
   sumberDana: SumberDana | null;
-  /** true bila narasinya sudah disimpan pada usulan ini. */
-  terisi: boolean;
+  /** Kelengkapan narasi yang tersimpan pada usulan ini sendiri. */
+  sendiri: IsiSendiri;
 }
 
 type Konteks = Awaited<ReturnType<typeof loadContext>>;
@@ -212,7 +212,8 @@ export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem
 
 function susunKomponen({ rows, narasiRows, opsiRows }: Konteks): TorKomponenItem[] {
   const anak = kelompokAnak(rows);
-  const terisi = new Set(narasiRows.filter((r) => r.teks?.trim()).map((r) => r.komponen_id));
+  const narasi = new Map<string, Record<string, string>>();
+  for (const r of narasiRows) narasi.set(r.komponen_id, { ...narasi.get(r.komponen_id), [r.section_id]: r.teks ?? "" });
   const opsi = new Map(opsiRows.map((r) => [r.komponen_id, r.sumber_dana]));
   const byId = new Map(rows.map((r) => [r.id, r]));
   return rows
@@ -233,7 +234,7 @@ function susunKomponen({ rows, narasiRows, opsiRows }: Konteks): TorKomponenItem
         kroUraian: kro?.uraian ?? "",
         volume: Number(k.volume || 0),
         sumberDana: opsi.get(k.id) ? normSumberDana(opsi.get(k.id)) : sumberDanaKertas(anak, k.id),
-        terisi: terisi.has(k.id),
+        sendiri: isiSendiri(narasi.get(k.id)),
       };
     })
     // Urut HIRARKIS: KRO → RO → Komponen. Sebelumnya hanya diurut kode komponen,
@@ -247,6 +248,11 @@ function susunKomponen({ rows, narasiRows, opsiRows }: Konteks): TorKomponenItem
     );
 }
 
+export function isiSendiri(narasi: Record<string, string> | undefined): IsiSendiri {
+  const kosong = bagianKosong(narasi).length;
+  return kosong === 0 ? "penuh" : kosong === BAGIAN_TOR.length ? "belum" : "sebagian";
+}
+
 /** Semua bahan satu dokumen TOR. */
 export interface BahanTor {
   tokens: Partial<TorTokens>;
@@ -255,6 +261,8 @@ export interface BahanTor {
   rab: RabRow[];
   narasi: Record<string, string>;
   tahapan: TahapanRow[];
+  /** Bagian narasi yang akan tampil kosong di dokumen. */
+  kosong: BagianTor[];
 }
 
 export async function buildTorForKomponen(usulanId: string, komponenId: string): Promise<BahanTor> {
@@ -274,7 +282,7 @@ export async function siapkanTor(usulanId: string, komponenIds: string[]): Promi
     const cocok = cocokkanBank(indeks, { kode: item.kodeLengkap, nama: item.uraian })?.baris;
     // Sasaran & indikator (hal. 2) berlaku per RO, jadi hanya diambil dari RO yang sama.
     const seRo = samaRo(cocok?.kode ?? null, item.kodeLengkap) ? cocok : indeks.find((b) => samaRo(b.kode, item.kodeLengkap));
-    rencana.set(item.id, { item, naskah: item.terisi ? undefined : cocok?.komponen_key, identitas: seRo?.komponen_key });
+    rencana.set(item.id, { item, naskah: item.sendiri === "penuh" ? undefined : cocok?.komponen_key, identitas: seRo?.komponen_key });
   }
   const pustaka = await ambilNaskah([...rencana.values()].flatMap((r) => [r.naskah, r.identitas]).filter((k): k is string => !!k));
   return (komponenId) => {
@@ -303,10 +311,12 @@ function bangunTor(
   let volRoNum = 0;
   if (ro) for (const r of rows) if (r.level === "KOMPONEN" && r.parent_id === ro.id) volRoNum += Number(r.volume || 0);
   const totalKomp = Number(komp?.jumlah || 0);
-  // Isi TOR: yang tersimpan pada usulan ini didahulukan; bila belum ada, naskah pustaka.
-  const narasi: Record<string, string> = { ...naskah?.narasi };
-  for (const r of narasiRows) if (r.komponen_id === komponenId && r.teks) narasi[r.section_id] = r.teks;
-  const tahapan: TahapanRow[] = (naskah?.tahapan ?? tahapanRows.filter((r) => r.komponen_id === komponenId))
+  // Isi TOR: yang tersimpan pada usulan ini didahulukan; bagian yang kosong dari naskah pustaka.
+  const tersimpan: Record<string, string> = {};
+  for (const r of narasiRows) if (r.komponen_id === komponenId) tersimpan[r.section_id] = r.teks ?? "";
+  const narasi = gabungNarasi(tersimpan, naskah?.narasi);
+  const jadwal = item.sendiri === "belum" ? [] : tahapanRows.filter((r) => r.komponen_id === komponenId);
+  const tahapan: TahapanRow[] = (jadwal.length ? jadwal : (naskah?.tahapan ?? []))
     .map((r) => ({ nama: r.nama, bulanMulai: Number(r.bulan_mulai || 0), bulanSelesai: Number(r.bulan_selesai || 0) }));
   const sumberDana = item.sumberDana ?? naskah?.sumberDana ?? "RM";
   // Bagian E: bila komponen dibiayai DUA DIPA (RM & BLU), sebutkan rincian
@@ -444,5 +454,5 @@ function bangunTor(
     SUMBER_DANA: NAMA_SUMBER_DANA[sumberDana],
   };
 
-  return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi: isiPenandaNarasi(narasi, nilai), tahapan: tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) })) };
+  return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi: isiPenandaNarasi(narasi, nilai), tahapan: tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) })), kosong: bagianKosong(narasi) };
 }

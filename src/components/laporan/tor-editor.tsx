@@ -16,10 +16,10 @@ import {
   type SumberDana,
   type TorIsi,
 } from "@/lib/tor-isi-api";
-import { urutkanMirip } from "@/lib/tor-cocok";
-import type { TorKomponenItem } from "@/lib/tor-data";
+import { urutkanMirip, type IsiSendiri } from "@/lib/tor-cocok";
+import { isiSendiri, type TorKomponenItem } from "@/lib/tor-data";
 import { isiPenanda, isiPenandaNarasi, nilaiProfil, type ProfilKampus } from "@/lib/tor-profil";
-import { perluDiperiksa } from "@/lib/tor-bank";
+import { bagianKosong, gabungNarasi, NAMA_BAGIAN, perluDiperiksa } from "@/lib/tor-bank";
 
 /** Apakah sebuah isi TOR punya narasi terisi (bukan sekadar kerangka kosong)? */
 function adaNarasi(isi: TorIsi | null): boolean {
@@ -59,7 +59,7 @@ export function TorEditor({
   komponen: TorKomponenItem | null;
   /** Daftar ringkas pustaka, untuk menyalin naskah komponen lain. */
   pustaka: IndeksPustaka[];
-  onSaved: (komponenId: string, terisi: boolean, sumberDana: SumberDana) => void;
+  onSaved: (komponenId: string, sendiri: IsiSendiri, sumberDana: SumberDana) => void;
 }) {
   const [loading, setLoading] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -74,6 +74,8 @@ export function TorEditor({
 
   // Naskah komponen lain yang disalin (kegiatan baru yang belum punya naskah sendiri).
   const [salinan, setSalinan] = React.useState<string>("");
+  // Bagian yang kosong pada usulan ini dan baru saja dilengkapi dari pustaka.
+  const [dilengkapi, setDilengkapi] = React.useState<string[]>([]);
   const pilihanSalin = React.useMemo(
     () =>
       open && komponen
@@ -90,6 +92,7 @@ export function TorEditor({
   React.useEffect(() => {
     if (!open || !komponen) return;
     setSalinan("");
+    setDilengkapi([]);
     setLoading(true);
     setErr(null);
     setFromTemplate(false);
@@ -111,7 +114,10 @@ export function TorEditor({
           setFromTemplate(true);
           return;
         }
-        setIsi(adaNarasi(tersimpan) ? tersimpan : { ...tersimpan, sumberDana });
+        if (!adaNarasi(tersimpan)) return setIsi({ ...tersimpan, sumberDana });
+        const narasi = gabungNarasi(tersimpan.narasi, pustaka?.isi.narasi);
+        setDilengkapi(bagianKosong(tersimpan.narasi).filter((b) => narasi[b]).map((b) => NAMA_BAGIAN[b]));
+        setIsi({ ...tersimpan, narasi });
       })
       .catch((e) => setErr((e as Error).message))
       .finally(() => setLoading(false));
@@ -132,6 +138,7 @@ export function TorEditor({
     setIsi(salin(tmpl.isi));
     setFromTemplate(true);
     setSalinan("");
+    setDilengkapi([]);
   }
 
   /** Salin naskah komponen lain sebagai bahan awal kegiatan baru. */
@@ -161,7 +168,7 @@ export function TorEditor({
     setErr(null);
     try {
       await saveTorIsi(usulanId, komponen.id, isi);
-      onSaved(komponen.id, adaNarasi(isi), isi.sumberDana);
+      onSaved(komponen.id, isiSendiri(isi.narasi), isi.sumberDana);
       onClose();
     } catch (e) {
       setErr((e as Error).message);
@@ -222,6 +229,11 @@ export function TorEditor({
             <div className="flex items-start gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <span>
+                {dilengkapi.length > 0 && (
+                  <span className="mb-1 block text-foreground">
+                    Bagian yang tadinya kosong dilengkapi dari pustaka: <strong>{dilengkapi.join(", ")}</strong>.
+                  </span>
+                )}
                 Komponen ini punya narasi di <strong>Referensi → NARASI TOR</strong>. Isian di bawah
                 adalah milik usulan ini. Tekan <strong>Ambil dari Referensi</strong> untuk menggantinya
                 dengan narasi pustaka.

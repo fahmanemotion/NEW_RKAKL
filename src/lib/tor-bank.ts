@@ -637,6 +637,24 @@ export function uraiTorBank(path: string, documentXml: string): HasilBankTor {
   };
 }
 
+/** Bagian narasi yang belum berisi apa pun. */
+export function bagianKosong(narasi: Partial<Record<string, string>> | null | undefined): BagianTor[] {
+  return BAGIAN_TOR.filter((b) => !narasi?.[b]?.trim());
+}
+
+/** Tulisan sendiri didahulukan; bagian yang masih kosong dilengkapi dari naskah pustaka. */
+export function gabungNarasi(
+  sendiri: Partial<Record<string, string>>,
+  naskah: Partial<Record<string, string>> | null | undefined,
+): Record<string, string> {
+  const hasil: Record<string, string> = {};
+  for (const b of BAGIAN_TOR) {
+    const teks = sendiri[b]?.trim() ? sendiri[b] : naskah?.[b];
+    if (teks?.trim()) hasil[b] = teks;
+  }
+  return hasil;
+}
+
 export function perluDiperiksa(catatan: CatatanTor[]): boolean {
   return catatan.some((c) => c.tingkat === "periksa");
 }

@@ -1,15 +1,17 @@
 "use client";
 import * as React from "react";
-import { FileText, FolderDown, Download, Loader2, Inbox, ChevronRight, ChevronsUpDown, Check, Search, Pencil, Eye, Save } from "lucide-react";
+import { AlertTriangle, FileText, FileUp, FolderDown, Download, Loader2, Inbox, ChevronRight, ChevronsUpDown, Check, Search, Pencil, Eye, Save } from "lucide-react";
 import { Button, Card, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { listTorKomponen, buildTorForKomponen, type TorKomponenItem } from "@/lib/tor-data";
 import { saveTorTemplateForUsulan, listIndeksPustaka, type IndeksPustaka } from "@/lib/tor-isi-api";
 import { cocokkanBank, statusTor, type StatusTor } from "@/lib/tor-cocok";
 import { buatZipTor } from "@/lib/tor-massal";
+import { NAMA_BAGIAN, type BagianTor } from "@/lib/tor-bank";
 import { generateTorDocx, downloadBlob } from "@/lib/tor-generate";
 import { TorEditor } from "@/components/laporan/tor-editor";
 import { TorPreviewModal } from "@/components/laporan/tor-preview";
+import { TorBankImport } from "@/components/referensi/tor-bank-import";
 
 interface ComboOpt {
   value: string;
@@ -176,7 +178,9 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
   // Template isi TOR (reusable lintas usulan): status simpan + kunci yang sudah punya template.
   const [savingTmpl, setSavingTmpl] = React.useState(false);
   const [tmplMsg, setTmplMsg] = React.useState<string | null>(null);
-  const [pustaka, setPustaka] = React.useState<IndeksPustaka[]>([]);
+  const [pustaka, setPustaka] = React.useState<IndeksPustaka[] | null>(null); // null = belum termuat
+  const [impor, setImpor] = React.useState(false);
+  const [peringatan, setPeringatan] = React.useState<string | null>(null);
   const [saring, setSaring] = React.useState<Saring>("");
   const [massal, setMassal] = React.useState<{ n: number; total: number } | null>(null);
 
@@ -233,6 +237,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setKroFilter("");
     setKompFilter("");
     setSaring("");
+    setPeringatan(null);
     setTmplMsg(null);
     listTorKomponen(usulanId)
       .then((rows) => {
@@ -245,13 +250,23 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     };
   }, [usulanId]);
 
+  /** Bagian yang kosong tidak boleh lolos diam-diam ke dokumen jadi. */
+  function ingatkanKosong(k: TorKomponenItem, kosong: BagianTor[]) {
+    setPeringatan(
+      kosong.length
+        ? `TOR ${k.uraian} masih kosong di bagian ${kosong.map((b) => NAMA_BAGIAN[b]).join(", ")}. Klik Isi pada komponen itu untuk melengkapinya.`
+        : null,
+    );
+  }
+
   async function onPreview(k: TorKomponenItem) {
     setPreviewBusy(k.id);
     setErr(null);
     try {
-      const { tokens, logo, filename, rab, narasi, tahapan } = await buildTorForKomponen(usulanId, k.id);
+      const { tokens, logo, filename, rab, narasi, tahapan, kosong } = await buildTorForKomponen(usulanId, k.id);
       const blob = generateTorDocx(tokens, logo, rab, narasi, tahapan);
       setPreview({ blob, filename });
+      ingatkanKosong(k, kosong);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -263,9 +278,10 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setBusyId(k.id);
     setErr(null);
     try {
-      const { tokens, logo, filename, rab, narasi, tahapan } = await buildTorForKomponen(usulanId, k.id);
+      const { tokens, logo, filename, rab, narasi, tahapan, kosong } = await buildTorForKomponen(usulanId, k.id);
       const blob = generateTorDocx(tokens, logo, rab, narasi, tahapan);
       downloadBlob(blob, filename);
+      ingatkanKosong(k, kosong);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -277,7 +293,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
   const status = React.useMemo(
     () =>
       new Map(
-        items.map((it) => [it.id, statusTor(it.terisi, cocokkanBank(pustaka, { kode: it.kodeLengkap, nama: it.uraian }))]),
+        items.map((it) => [it.id, statusTor(it.sendiri, cocokkanBank(pustaka ?? [], { kode: it.kodeLengkap, nama: it.uraian }))]),
       ),
     [items, pustaka],
   );
@@ -317,13 +333,16 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     const u = usulanList.find((x) => x.id === usulanId);
     setMassal({ n: 0, total: bisaDibuat.length });
     setErr(null);
+    setPeringatan(null);
     try {
-      const zip = await buatZipTor(
+      const { zip, belumLengkap } = await buatZipTor(
         usulanId,
         bisaDibuat.map((it) => ({ id: it.id, periksa: status.get(it.id) === "periksa" })),
         (n) => setMassal({ n, total: bisaDibuat.length }),
       );
       downloadBlob(zip, `TOR_${u?.tahun ?? ""}_${u?.tahap ?? ""}.zip`);
+      if (belumLengkap.length)
+        setPeringatan(`${belumLengkap.length} TOR masih punya bagian kosong dan ditaruh di folder “Perlu diperiksa”: ${belumLengkap.join(", ")}.`);
     } catch (e) {
       setErr("Gagal membuat TOR: " + (e as Error).message);
     } finally {
@@ -356,6 +375,19 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
           ))}
         </Select>
       </label>
+
+      {pustaka && !pustaka.some((p) => p.sumber) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-peach-300 bg-peach-50 px-4 py-3 dark:border-peach-800 dark:bg-peach-950/30">
+          <AlertTriangle className="size-5 shrink-0 text-peach-600" />
+          <p className="min-w-0 flex-1 basis-60 text-sm">
+            <strong>Narasi TOR masih kosong karena Bank TOR belum diimpor.</strong> Impor sekali saja, lalu TOR semua
+            tahun dan tahap terisi otomatis.
+          </p>
+          <Button onClick={() => setImpor(true)}>
+            <FileUp /> Impor Bank TOR
+          </Button>
+        </div>
+      )}
 
       {items.length > 0 && (
         <div className="mb-3 grid gap-3 sm:grid-cols-2">
@@ -421,6 +453,11 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
       )}
 
       {err && <p className="mb-2 text-xs text-destructive">{err}</p>}
+      {peringatan && (
+        <p role="status" className="mb-3 flex items-start gap-2 rounded-xl border border-peach-300 bg-peach-50 px-3 py-2 text-xs dark:border-peach-800 dark:bg-peach-950/30">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-peach-600" /> {peringatan}
+        </p>
+      )}
 
       <div className="rounded-xl border border-border">
         {loading ? (
@@ -503,7 +540,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         TOR berstatus Siap bisa langsung diunduh. Klik <span className="font-medium">Isi</span> hanya bila ingin mengubah
         narasi, jadwal, atau sumber dananya untuk usulan ini.
       </p>
-      {items.some((it) => it.terisi) && (
+      {items.some((it) => it.sendiri !== "belum") && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
           <Button size="sm" variant="outline" className="shrink-0" onClick={onSaveTemplate} disabled={savingTmpl}>
             {savingTmpl ? <Loader2 className="animate-spin" /> : <Save />}
@@ -519,11 +556,18 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         onClose={() => setEditKomp(null)}
         usulanId={usulanId}
         komponen={editKomp}
-        pustaka={pustaka}
-        onSaved={(id, terisi, sumberDana) =>
-          setItems((s) => s.map((it) => (it.id === id ? { ...it, terisi, sumberDana } : it)))
+        pustaka={pustaka ?? []}
+        onSaved={(id, sendiri, sumberDana) =>
+          setItems((s) => s.map((it) => (it.id === id ? { ...it, sendiri, sumberDana } : it)))
         }
       />
+      {impor && (
+        <TorBankImport
+          kunciAda={new Set((pustaka ?? []).map((p) => p.komponen_key))}
+          onClose={() => { setImpor(false); refreshTmplKeys(); }}
+          onSelesai={() => { setImpor(false); refreshTmplKeys(); }}
+        />
+      )}
       <TorPreviewModal
         open={!!preview}
         onClose={() => setPreview(null)}

@@ -13,12 +13,14 @@ export async function buatZipTor(
   usulanId: string,
   daftar: PilihanTor[],
   onMaju?: (selesai: number) => void,
-): Promise<Blob> {
+): Promise<{ zip: Blob; belumLengkap: string[] }> {
   const bangun = await siapkanTor(usulanId, daftar.map((d) => d.id));
   const zip = new PizZip();
+  const belumLengkap: string[] = [];
   for (let i = 0; i < daftar.length; i++) {
     const t = bangun(daftar[i].id);
-    const dasar = (daftar[i].periksa ? "Perlu diperiksa/" : "") + t.filename.replace(/\.docx$/, "");
+    if (t.kosong.length) belumLengkap.push(t.tokens.KOMP ?? t.filename);
+    const dasar = (daftar[i].periksa || t.kosong.length ? "Perlu diperiksa/" : "") + t.filename.replace(/\.docx$/, "");
     let nama = `${dasar}.docx`;
     for (let n = 2; zip.file(nama); n++) nama = `${dasar}_${n}.docx`;
     zip.file(nama, generateTorBytes(t.tokens, t.logo, t.rab, t.narasi, t.tahapan));
@@ -26,5 +28,5 @@ export async function buatZipTor(
     if (i % 3 === 2) await new Promise<void>((r) => setTimeout(r, 0)); // layar tetap merespons
   }
   // Tanpa kompresi ulang: isi .docx sudah terkompresi.
-  return zip.generate({ type: "blob", compression: "STORE", mimeType: "application/zip" });
+  return { zip: zip.generate({ type: "blob", compression: "STORE", mimeType: "application/zip" }), belumLengkap };
 }
