@@ -101,6 +101,12 @@
   .data-table :where(thead th) {
     @apply sticky top-0 z-10 bg-card py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
   }
+  /* Kepala tabel berwarna (senada grid Penganggaran). Warnanya di ::before agar sudutnya
+     membulat, sementara latar <th> tetap menutup baris yang tergulir di belakangnya. */
+  .data-table.kepala-warna :where(thead th) { @apply text-primary-foreground dark:text-brand-100; }
+  .data-table.kepala-warna thead th::before { content: ""; @apply absolute inset-0 -z-10 bg-primary dark:bg-brand-800; }
+  .data-table.kepala-warna thead th:first-child::before { @apply rounded-l-xl; }
+  .data-table.kepala-warna thead th:last-child::before { @apply rounded-r-xl; }
   .data-table tbody td { @apply transition-colors; }
   .data-table.zebra tbody tr:nth-child(even) > td { @apply bg-muted/70; }
   .data-table tbody tr:hover > td { @apply bg-accent/60; }
