@@ -52,7 +52,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
         {/* ── Header: menyatu dengan latar ────────────────────────────── */}
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-background/90 px-4 backdrop-blur-md lg:h-[76px] lg:px-5">
           <button
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-foreground/70 bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Buka menu"
           >
@@ -84,7 +84,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
             <ThemeToggle />
             <div className="flex items-center gap-2.5">
               <span
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-sm font-bold text-primary"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-foreground/70 bg-card text-sm font-bold text-primary"
                 title={user.nama ?? undefined}
                 aria-hidden
               >
@@ -97,7 +97,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
             </div>
             <button
               onClick={logout}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/70 bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4"
               title="Keluar dari aplikasi"
             >
               <LogOut className="size-4" />

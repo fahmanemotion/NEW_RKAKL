@@ -22,7 +22,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="bg-card"
+      className="border border-foreground/70 bg-card"
       aria-label="Ganti tema"
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
     >
