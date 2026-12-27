@@ -314,12 +314,12 @@ export function DashboardClient({
                   ]
                     .filter((x) => x.value > 0)
                     .map((x) => (
-                      <div key={x.label} className="flex gap-1.5 rounded-full bg-muted px-3 py-1.5">
+                      <div key={x.label} className="flex gap-1.5 rounded-full border border-foreground/70 bg-muted px-3 py-1.5">
                         <dt className="text-muted-foreground">{x.label}</dt>
                         <dd className="font-semibold tabular-nums">{fmtN(x.value)}</dd>
                       </div>
                     ))}
-                  <div className="flex gap-1.5 rounded-full bg-accent px-3 py-1.5 text-accent-foreground">
+                  <div className="flex gap-1.5 rounded-full border border-primary bg-accent px-3 py-1.5 text-accent-foreground">
                     <dt>Total</dt>
                     <dd className="font-bold tabular-nums">{fmtN(sum.total)}</dd>
                   </div>
