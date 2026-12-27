@@ -64,12 +64,12 @@ ok(!isValidEmail(""), "kosong → invalid");
 
 // ── validatePassword ────────────────────────────────────────────────────────
 console.log("validatePassword:");
-ok(validatePassword("12345") !== null, "kurang dari 6 → error");
-ok(validatePassword("123456") === null, "tepat 6 → valid");
+ok(validatePassword("1234567") !== null, "kurang dari 8 → error");
+ok(validatePassword("12345678") === null, "tepat 8 → valid");
 
 // ── validateNewUser ─────────────────────────────────────────────────────────
 console.log("validateNewUser:");
-const base = { email: "x@y.com", password: "secret1", nama: "Budi", roleId: "r2" };
+const base = { email: "x@y.com", password: "secret12", nama: "Budi", roleId: "r2" };
 ok(validateNewUser(base) === null, "input lengkap → valid");
 ok(/email/i.test(validateNewUser({ ...base, email: "" })), "email kosong → error");
 ok(/valid/i.test(validateNewUser({ ...base, email: "bukan-email" })), "email salah → error");

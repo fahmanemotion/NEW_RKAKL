@@ -444,7 +444,7 @@ function MyPasswordDialog({
   }, [open]);
 
   async function submit() {
-    if (pw.length < 6) return setErr("Password minimal 6 karakter.");
+    if (pw.length < 8) return setErr("Password minimal 8 karakter.");
     if (pw !== pw2) return setErr("Konfirmasi password tidak sama.");
     setBusy(true);
     setErr(null);
@@ -481,7 +481,7 @@ function MyPasswordDialog({
               type="password"
               value={pw}
               onChange={(e) => setPw(e.target.value)}
-              placeholder="min. 6 karakter"
+              placeholder="min. 8 karakter"
             />
           </Field>
           <Field label="Konfirmasi Password">
@@ -610,7 +610,7 @@ function UserFormDialog({
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="min. 6 karakter"
+                placeholder="min. 8 karakter"
               />
             </Field>
           </>
@@ -699,7 +699,7 @@ function ResetPasswordDialog({
 
   async function submit() {
     if (!user) return;
-    if (pw.length < 6) return setErr("Password minimal 6 karakter.");
+    if (pw.length < 8) return setErr("Password minimal 8 karakter.");
     setBusy(true);
     setErr(null);
     try {
@@ -749,7 +749,7 @@ function ResetPasswordDialog({
               type="password"
               value={pw}
               onChange={(e) => setPw(e.target.value)}
-              placeholder="min. 6 karakter"
+              placeholder="min. 8 karakter"
             />
           </Field>
           {err && <p className="text-sm text-destructive">{err}</p>}

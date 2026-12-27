@@ -6,20 +6,23 @@ import type { NextConfig } from "next";
 //
 // Catatan CSP: Next.js (App Router) menyuntikkan skrip/inline-style untuk
 // hidrasi, jadi 'unsafe-inline' pada script/style WAJIB agar aplikasi tetap
-// jalan tanpa nonce. `connect-src` mengizinkan Supabase (REST + Realtime WSS).
-// Bila kelak dipindah ke domain sendiri atau memanggil origin lain dari sisi
-// klien, tambahkan origin itu ke `connect-src`/`img-src` seperlunya.
+// jalan tanpa nonce. 'unsafe-eval' hanya dibutuhkan mode pengembangan. Browser
+// hanya boleh menghubungi database aplikasi ini (REST + Realtime), sehingga skrip
+// sisipan tidak bisa mengirim data ke tempat lain. Bila klien kelak memanggil
+// origin lain, tambahkan ke `connect-src`/`img-src` seperlunya.
+const DB = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://tidak-diatur.invalid").origin;
+const DEV = process.env.NODE_ENV === "development";
 const CSP = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  `script-src 'self' 'unsafe-inline'${DEV ? " 'unsafe-eval'" : ""}`,
+  `connect-src 'self' ${DB} ${DB.replace(/^http/, "ws")}`,
   "worker-src 'self' blob:",
 ].join("; ");
 

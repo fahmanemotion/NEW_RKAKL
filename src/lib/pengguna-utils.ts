@@ -102,7 +102,7 @@ export function isValidEmail(e: string): boolean {
 
 /** Validasi password; mengembalikan pesan error atau null bila valid. */
 export function validatePassword(pw: string): string | null {
-  if (!pw || pw.length < 6) return "Password minimal 6 karakter.";
+  if (!pw || pw.length < 8) return "Password minimal 8 karakter.";
   return null;
 }
 

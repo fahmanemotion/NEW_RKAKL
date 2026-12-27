@@ -73,7 +73,8 @@ export function PresenceProvider({
     // Pendekatan BROADCAST (bukan presence-state) supaya simetris & andal:
     // tiap klien mengumumkan dirinya berkala; klien lain menyimpan "last seen".
     const channel = supabase.channel(PRESENCE_CHANNEL, {
-      config: { broadcast: { self: false } },
+      // Privat: hanya akun yang sudah login & punya peran (RLS realtime.messages).
+      config: { private: true, broadcast: { self: false } },
     });
     channelRef.current = channel;
 
@@ -145,11 +146,15 @@ export function PresenceProvider({
       if (p?.id && seen.delete(p.id)) rebuild();
     });
 
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        ping();
-        rebuild();
-      }
+    let aktif = true;
+    void supabase.realtime.setAuth().catch(() => {}).then(() => {
+      if (!aktif) return;
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          ping();
+          rebuild();
+        }
+      });
     });
 
     const pingInterval = setInterval(ping, PING_MS);
@@ -163,6 +168,7 @@ export function PresenceProvider({
     window.addEventListener('pagehide', bye);
 
     return () => {
+      aktif = false;
       clearInterval(pingInterval);
       clearInterval(pruneInterval);
       window.removeEventListener('pagehide', bye);
