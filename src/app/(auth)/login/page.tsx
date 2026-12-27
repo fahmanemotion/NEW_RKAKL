@@ -286,7 +286,7 @@ export default function LoginPage() {
         {/* footer */}
         <div className="relative z-10 flex items-center gap-2 text-xs text-white/60 [text-shadow:0_1px_6px_rgba(0,0,0,.45)]">
           <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-          Sistem Informasi Perencanaan dan Penganggaran Terintegrasi
+          Sistem Informasi Rencana Anggaran
         </div>
       </div>
 

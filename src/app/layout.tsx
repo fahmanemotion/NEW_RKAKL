@@ -14,7 +14,7 @@ const outfit = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SIPPT — Perencanaan & Penganggaran Terintegrasi",
+  title: "SIRANGGA — Sistem Informasi Rencana Anggaran",
   description:
     "Sistem penyusunan usulan anggaran hierarkis ala SAKTI Kemenkeu.",
 };
