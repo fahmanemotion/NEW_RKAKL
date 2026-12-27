@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Level, UsulanStruktur } from "@/types/database";
 import { LEVEL_LABEL } from "@/lib/constants";
 import { refQueryFor, type RefQuery } from "@/lib/ref-query";
-import { remapSubtreeMerge } from "@/lib/copy-subtree";
+import { remapSubtreeMerge, selaraskanDetail } from "@/lib/copy-subtree";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { saringCari } from "@/lib/saring-cari";
 
@@ -230,13 +230,10 @@ export async function pasteNode(
   // Gunakan versi GABUNG: node struktural berkode sama di induk tujuan dipakai
   // ulang (mencegah pelanggaran uq_usulan_struktur_sibling_kode), detail tetap
   // ditambahkan ke dalamnya.
-  const batches = remapSubtreeMerge(
-    rows as unknown as Parameters<typeof remapSubtreeMerge>[0],
-    rootId,
-    newParentId,
-    usulanId,
-    () => crypto.randomUUID(),
-    rootUrutan,
+  const sumber = rows as unknown as Parameters<typeof remapSubtreeMerge>[0];
+  const batches = selaraskanDetail(
+    remapSubtreeMerge(sumber, rootId, newParentId, usulanId, () => crypto.randomUUID(), rootUrutan),
+    sumber,
   );
   // Sisipkan dari level dangkal ke dalam (induk sebelum anak) agar FK aman.
   for (const batch of batches) {
@@ -272,16 +269,23 @@ export async function editNode(
   return data as UsulanStruktur;
 }
 
-/** Setel sumber dana seluruh anak langsung sebuah node (mis. saat akun diganti). */
-export async function setChildrenSumber(
-  parentId: string,
-  sumber: string | null,
-): Promise<void> {
-  const { error } = await sb()
+/** Setel sumber dana SELURUH detail sebuah akun, termasuk yang dikelompokkan di bawah Header. */
+export async function setSumberDetail(akunId: string, sumber: string | null): Promise<void> {
+  const { data, error } = await sb()
     .from("usulan_struktur")
-    .update({ sumber_dana: sumber })
-    .eq("parent_id", parentId);
+    .select("id")
+    .eq("parent_id", akunId)
+    .eq("level", "HEADER");
   if (error) throw error;
+  const induk = [akunId, ...((data ?? []) as { id: string }[]).map((r) => r.id)];
+  for (let i = 0; i < induk.length; i += 100) {
+    const { error: e } = await sb()
+      .from("usulan_struktur")
+      .update({ sumber_dana: sumber })
+      .eq("level", "DETAIL")
+      .in("parent_id", induk.slice(i, i + 100));
+    if (e) throw e;
+  }
 }
 
 /** Ubah status usulan (mis. menandai tahap SELESAI dengan 'Final'). RLS menegakkan izin. */

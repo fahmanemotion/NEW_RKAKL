@@ -30,7 +30,7 @@ import {
   deleteNodes,
   pasteNode,
   editNode,
-  setChildrenSumber,
+  setSumberDetail,
   fetchStruktur,
   refQueryFor,
   getAkunMeta,
@@ -176,13 +176,14 @@ export function PenganggaranClient({
       return next;
     });
   }, []);
-  const patchChildrenSumberLocal = React.useCallback(
-    (parentId: string, sumber: string | null) => {
-      setRows((prev) =>
-        prev.map((r) =>
-          r.parent_id === parentId ? { ...r, sumber_dana: sumber } : r,
-        ),
-      );
+  const patchSumberDetailLocal = React.useCallback(
+    (akunId: string, sumber: string | null) => {
+      setRows((prev) => {
+        const anak = new Set(subtreeIds(prev, akunId));
+        return prev.map((r) =>
+          r.level === "DETAIL" && anak.has(r.id) ? { ...r, sumber_dana: sumber } : r,
+        );
+      });
     },
     [],
   );
@@ -910,8 +911,8 @@ export function PenganggaranClient({
         upsertRowLocal(updated);
         // Sumber dana detail anak ikut akun yang baru.
         if (level === "AKUN") {
-          await setChildrenSumber(picker.editId, sumber_dana);
-          patchChildrenSumberLocal(picker.editId, sumber_dana);
+          await setSumberDetail(picker.editId, sumber_dana);
+          patchSumberDetailLocal(picker.editId, sumber_dana);
         }
       } catch (e) {
         alert((e as Error).message);
@@ -1064,8 +1065,9 @@ export function PenganggaranClient({
   function onEditDetail() {
     if (selectedRow?.type !== "DETAIL" || !selectedRow.ref) return;
     const r = selectedRow.ref;
-    // Cari node AKUN induk untuk mewarisi sumber dana & info.
-    const akun = rows.find((x) => x.id === r.parent_id);
+    // Sumber dana & info diwarisi dari AKUN, juga bila detail ada di bawah HEADER.
+    const akunId = akunAncestorId(r.id);
+    const akun = akunId ? byId.get(akunId) : undefined;
     const akunSumber = akun?.sumber_dana ?? r.sumber_dana ?? "RM";
     setDetail({
       parentId: r.parent_id!,
@@ -1409,7 +1411,7 @@ export function PenganggaranClient({
           Tahap ini sudah <strong>Final</strong> dan terkunci dari perubahan.
           Tahap pagu berikutnya kini dapat dibuat dari halaman Penganggaran. Bila
           masih perlu mengubah rincian, gunakan tombol{" "}
-          <strong>Buka Finalisasi</strong> di atas.
+          <strong>Buka Final</strong> di atas.
         </p>
       )}
 

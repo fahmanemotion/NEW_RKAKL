@@ -98,12 +98,17 @@ export function LaporanClient({
 
   const [rows, setRows] = React.useState<UsulanStruktur[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [gagalMuat, setGagalMuat] = React.useState(false);
   React.useEffect(() => {
     if (!usulan) {
       setRows([]);
       return;
     }
     let alive = true;
+    // Kosongkan dulu: selama tahap baru dimuat (atau bila gagal), angka tahap
+    // sebelumnya tidak boleh tampil atau terunduh dengan nama tahap yang baru.
+    setRows([]);
+    setGagalMuat(false);
     setLoading(true);
     fetchAllStruktur(createClient(), usulan.id)
       .then((data) => {
@@ -113,6 +118,7 @@ export function LaporanClient({
       })
       .catch(() => {
         if (!alive) return;
+        setGagalMuat(true);
         setLoading(false);
       });
     return () => {
@@ -237,14 +243,17 @@ export function LaporanClient({
             Belum ada usulan untuk dilaporkan.
           </p>
         </Card>
-      ) : loading ? (
+      ) : loading || !usulan ? (
+        // `usulan` kosong sesaat ketika tahun baru tidak punya tahap yang sedang dipilih.
         <Card className="p-12 text-center">
           <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />
         </Card>
       ) : kk.rows.length === 0 ? (
         <Card className="p-10 text-center text-sm text-muted-foreground">
           <Inbox className="mx-auto mb-2 size-6" />
-          Tahap ini belum memiliki rincian.
+          {gagalMuat
+            ? "Rincian gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman ini."
+            : "Tahap ini belum memiliki rincian."}
         </Card>
       ) : (
         <>
@@ -390,9 +399,9 @@ export function LaporanClient({
           <RabSection
             rows={kk.rows}
             ctx={{
-              satker: usulan!.satkerNama,
-              satkerKode: usulan!.satkerKode,
-              tahun: usulan!.tahun,
+              satker: usulan.satkerNama,
+              satkerKode: usulan.satkerKode,
+              tahun: usulan.tahun,
             }}
           />
         </>

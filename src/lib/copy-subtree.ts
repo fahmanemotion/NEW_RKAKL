@@ -2,6 +2,8 @@
 // Murni & dapat diuji di Node. Membuat id baru, memetakan ulang parent_id, dan
 // mengelompokkan per kedalaman level agar induk selalu disisipkan sebelum anak.
 
+import { isKodeOperasional } from "./constants.ts";
+
 const LEVEL_DEPTH: Record<string, number> = {
   PROGRAM: 0, KEGIATAN: 1, KRO: 2, RO: 3,
   KOMPONEN: 4, SUB_KOMPONEN: 5, AKUN: 6, HEADER: 6.5, DETAIL: 7,
@@ -233,4 +235,26 @@ export function remapSubtreeMerge(
     byDepth.set(d, arr);
   }
   return [...byDepth.keys()].sort((a, b) => a - b).map((d) => byDepth.get(d)!);
+}
+
+/**
+ * Samakan sumber dana & jenis belanja tiap DETAIL yang akan disisipkan dengan
+ * TUJUANNYA: sumber dana ikut Akun di atasnya, jenis belanja ikut output (RO .994
+ * = Operasional). Tanpa ini detail RM yang ditempel ke akun BLU tetap terhitung RM.
+ */
+export function selaraskanDetail(batches: InsertRec[][], rows: SubtreeRow[]): InsertRec[][] {
+  const node = new Map<string, SubtreeRow>(rows.map((r) => [r.id, r]));
+  for (const r of batches.flat()) node.set(r.id, r);
+  return batches.map((b) =>
+    b.map((r) => {
+      if (r.level !== 'DETAIL') return r;
+      let akun: SubtreeRow | undefined;
+      let ops = false;
+      for (let n = node.get(r.parent_id ?? ''); n; n = node.get(n.parent_id ?? '')) {
+        if (n.level === 'AKUN') akun ??= n;
+        ops ||= isKodeOperasional(n.kode);
+      }
+      return { ...r, sumber_dana: akun?.sumber_dana ?? r.sumber_dana, jenis_belanja: ops ? 'OPS' : 'NON_OPS' };
+    }),
+  );
 }

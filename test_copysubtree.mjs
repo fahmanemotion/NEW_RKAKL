@@ -1,4 +1,4 @@
-import { collectSubtree, remapSubtree } from "./src/lib/copy-subtree.ts";
+import { collectSubtree, remapSubtree, remapSubtreeMerge, selaraskanDetail } from "./src/lib/copy-subtree.ts";
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log("  \u2713 " + m)) : (fail++, console.log("  \u2717 " + m)); };
@@ -49,6 +49,34 @@ console.log("remapSubtree — salin Detail saja:");
 const b2 = remapSubtree(rows, "d1", "ak2", "U1", gen, 5).flat();
 ok(b2.length === 1 && b2[0].level === "DETAIL", "hanya 1 detail");
 ok(b2[0].parent_id === "ak2" && b2[0].urutan === 5, "detail menempel akun tujuan + urutan baru");
+
+console.log("selaraskanDetail — sumber dana & jenis belanja ikut tujuan tempel:");
+{
+  const R = [
+    { id: "ro1", parent_id: null, level: "RO", kode: "4627.EBA.994" },
+    { id: "k1", parent_id: "ro1", level: "KOMPONEN", kode: "002" },
+    { id: "s1", parent_id: "k1", level: "SUB_KOMPONEN", kode: "A" },
+    { id: "rm", parent_id: "s1", level: "AKUN", kode: "521211", sumber_dana: "RM" },
+    { id: "hRm", parent_id: "rm", level: "HEADER", uraian: "Kelompok" },
+    { id: "d", parent_id: "hRm", level: "DETAIL", uraian: "Topi", sumber_dana: "RM", jenis_belanja: "OPS" },
+    { id: "ro2", parent_id: null, level: "RO", kode: "3996.DDC.001" },
+    { id: "k2", parent_id: "ro2", level: "KOMPONEN", kode: "051" },
+    { id: "s2", parent_id: "k2", level: "SUB_KOMPONEN", kode: "A" },
+    { id: "blu", parent_id: "s2", level: "AKUN", kode: "525112", sumber_dana: "BLU" },
+    { id: "hBlu", parent_id: "blu", level: "HEADER", uraian: "Perlengkapan" },
+    { id: "kosong", parent_id: "s2", level: "AKUN", kode: "999999", sumber_dana: null },
+  ];
+  const tempel = (root, tujuan) => selaraskanDetail(remapSubtreeMerge(R, root, tujuan, "U1", gen, 0), R).flat();
+  const a = tempel("d", "hBlu")[0];
+  ok(a.sumber_dana === "BLU" && a.jenis_belanja === "NON_OPS", "detail RM ditempel ke Header di akun BLU → BLU & Non Operasional");
+  const b = tempel("hRm", "blu");
+  ok(b.length === 2 && b.find((r) => r.level === "DETAIL").sumber_dana === "BLU", "Header beserta isinya ditempel ke akun BLU → detailnya BLU");
+  const c = tempel("rm", "s2");
+  ok(c.find((r) => r.level === "DETAIL").sumber_dana === "RM", "akun ditempel utuh → sumber dananya tetap");
+  ok(c.find((r) => r.level === "DETAIL").jenis_belanja === "NON_OPS", "akun dari output .994 ditempel ke output lain → Non Operasional");
+  ok(tempel("d", "kosong")[0].sumber_dana === "RM", "akun tujuan tanpa sumber dana → nilai lama dipertahankan");
+  ok(R.find((r) => r.id === "d").sumber_dana === "RM", "baris asal tidak ikut berubah");
+}
 
 console.log("\nHasil: " + pass + " lulus, " + fail + " gagal");
 if (fail > 0) process.exit(1);

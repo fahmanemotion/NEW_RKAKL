@@ -131,6 +131,15 @@ function Lighthouse() {
   );
 }
 
+/** Pesan galat login dalam bahasa Indonesia. */
+function pesanLogin(e: { code?: string; status?: number; message: string }): string {
+  if (e.code === 'invalid_credentials') return 'Email atau kata sandi salah.';
+  if (e.code === 'over_request_rate_limit' || e.status === 429) return 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.';
+  if (e.code === 'user_banned') return 'Akun ini dinonaktifkan. Hubungi Administrator.';
+  if (!e.status || e.status >= 500) return 'Server tidak dapat dihubungi. Periksa koneksi internet, lalu coba lagi.';
+  return e.message;
+}
+
 export default function LoginPage() {
   const [err, setErr] = React.useState<string | null>(null);
   const [timedOut, setTimedOut] = React.useState(false);
@@ -143,7 +152,9 @@ export default function LoginPage() {
     if (params.get('reason') === 'superseded') {
       setSuperseded(true);
       // Bersihkan sesi basi perangkat ini agar login berikutnya bersih.
-      createClient().auth.signOut().catch(() => { /* abaikan */ });
+      // WAJIB 'local': bawaannya mengeluarkan akun ini dari SEMUA perangkat,
+      // termasuk perangkat baru yang justru sedang dipakai.
+      createClient().auth.signOut({ scope: 'local' }).catch(() => { /* abaikan */ });
     }
   }, []);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>();
@@ -152,7 +163,7 @@ export default function LoginPage() {
     setErr(null);
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword(values);
-    if (error) { setErr(error.message); return; }
+    if (error) { setErr(pesanLogin(error)); return; }
     // Daftarkan sesi ini sebagai SATU-SATUNYA sesi aktif (menendang sesi device
     // lama). Kegagalan pendaftaran tidak boleh memblokir login.
     try {
@@ -302,7 +313,7 @@ export default function LoginPage() {
 
             {timedOut && (
               <p className="mt-5 rounded-lg border border-peach-400/60 bg-peach-50 px-4 py-3 text-xs text-peach-800 dark:bg-peach-950/40 dark:text-peach-200">
-                Sesi berakhir karena tidak ada aktivitas selama 5 menit. Silakan masuk kembali untuk keamanan.
+                Sesi berakhir karena tidak ada aktivitas selama 10 menit. Silakan masuk kembali untuk keamanan.
               </p>
             )}
 

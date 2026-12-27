@@ -81,6 +81,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
 
   const [rows, setRows] = React.useState<UsulanStruktur[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [gagalMuat, setGagalMuat] = React.useState(false);
 
   React.useEffect(() => {
     if (!usulan) {
@@ -91,6 +92,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
     // Kosongkan dulu: selama tahap baru dimuat (atau bila gagal), rincian tahap
     // sebelumnya tidak boleh terunduh dengan nama tahap yang baru.
     setRows([]);
+    setGagalMuat(false);
     setLoading(true);
     fetchAllStruktur(createClient(), usulan.id)
       .then((data) => {
@@ -100,6 +102,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
       })
       .catch(() => {
         if (!alive) return;
+        setGagalMuat(true);
         setLoading(false);
       });
     return () => {
@@ -298,7 +301,9 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
                       className="px-3 py-12 text-center text-muted-foreground"
                     >
                       <Inbox className="mx-auto mb-2 size-6" />
-                      Tahap ini belum memiliki rincian kertas kerja.
+                      {gagalMuat
+                        ? "Rincian gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman ini."
+                        : "Tahap ini belum memiliki rincian kertas kerja."}
                     </td>
                   </tr>
                 ) : (

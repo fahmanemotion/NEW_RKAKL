@@ -5,14 +5,14 @@ import { createClient } from "@/lib/supabase";
 
 /**
  * Keamanan sesi: bila pengguna meninggalkan situs atau tidak ada aktivitas
- * selama maksimal 5 menit, sesi diakhiri dan pengguna harus login ulang.
+ * selama maksimal 10 menit, sesi diakhiri dan pengguna harus login ulang.
  *
  * Cara kerja:
  *  - Waktu aktivitas terakhir disimpan di localStorage (dibagi antar-tab).
  *  - Setiap interaksi (gerak mouse, klik, ketik, scroll, sentuh) memperbarui-nya.
- *  - Dicek berkala + saat tab kembali terlihat. Bila now − last > 5 menit → keluar.
+ *  - Dicek berkala + saat tab kembali terlihat. Bila now − last > 10 menit → keluar.
  *  - Saat halaman dibuka kembali (mis. browser ditutup lalu dibuka lagi), cek
- *    awal akan mengeluarkan pengguna bila sudah lewat 5 menit sejak aktivitas
+ *    awal akan mengeluarkan pengguna bila sudah lewat 10 menit sejak aktivitas
  *    terakhir.
  */
 const IDLE_MS = 10 * 60 * 1000; // 10 menit
@@ -44,7 +44,9 @@ export function IdleLogout() {
       if (loggingOut.current) return;
       loggingOut.current = true;
       try {
-        await createClient().auth.signOut();
+        // Hanya perangkat ini: komputer yang ditinggal menyala tidak boleh ikut
+        // mengeluarkan akun yang sama di perangkat yang sedang dipakai.
+        await createClient().auth.signOut({ scope: "local" });
       } catch {
         /* abaikan */
       }
@@ -66,7 +68,7 @@ export function IdleLogout() {
       if (now() - last > IDLE_MS) logout();
     }
 
-    // Cek awal: bila sudah lewat 5 menit sejak aktivitas terakhir → langsung keluar.
+    // Cek awal: bila sudah lewat 10 menit sejak aktivitas terakhir → langsung keluar.
     const last = read();
     if (Number.isFinite(last) && now() - last > IDLE_MS) {
       logout();

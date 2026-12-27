@@ -40,7 +40,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
   }
 
   async function logout() {
-    await createClient().auth.signOut();
+    await createClient().auth.signOut({ scope: 'local' }); // perangkat ini saja
     router.replace('/login');
     router.refresh();
   }
