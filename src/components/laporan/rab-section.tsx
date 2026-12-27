@@ -116,13 +116,13 @@ function UnitCombo({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 w-full min-w-[300px] max-w-[460px] items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm shadow-sm hover:bg-accent/40 focus:outline-none focus:ring-2 focus:ring-ring"
+        className="flex h-10 w-full min-w-[300px] max-w-[460px] items-center justify-between gap-2 rounded-full border border-input bg-card px-4 text-left text-sm transition-colors hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring"
       >
         <span className="truncate">{current ? unitOptionText(current) : placeholder}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </button>
       {open && (
-        <div className="absolute left-0 z-50 mt-1 w-[min(460px,92vw)] overflow-hidden rounded-md border bg-card text-card-foreground shadow-lg">
+        <div className="absolute left-0 z-50 mt-1 w-[min(460px,92vw)] overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg">
           <div className="flex items-center gap-2 border-b px-2.5 py-1.5">
             <Search className="size-4 shrink-0 opacity-50" />
             <input
@@ -255,20 +255,20 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
   };
 
   return (
-    <Card className="overflow-hidden border-t-4 border-t-violet-400 bg-violet-50/50 dark:border-t-violet-500 dark:bg-violet-950/20">
-      <div className="flex flex-col gap-2 border-b border-violet-200/70 px-4 py-2.5 dark:border-violet-900">
+    <Card className="overflow-hidden">
+      <div className="flex flex-col gap-2 px-5 pb-3 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-semibold">RAB</div>
-          <div className="inline-flex overflow-hidden rounded-md border border-border text-xs">
+          <h2 className="text-base font-semibold">Rencana Anggaran Biaya (RAB)</h2>
+          <div className="inline-flex rounded-full bg-muted p-1 text-xs font-medium">
             <button
               onClick={() => setMode("SUB")}
-              className={`px-3 py-1.5 ${mode === "SUB" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+              className={`rounded-full px-3.5 py-1.5 transition-colors ${mode === "SUB" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
             >
               Per Sub Komponen
             </button>
             <button
               onClick={() => setMode("KOMPONEN")}
-              className={`px-3 py-1.5 ${mode === "KOMPONEN" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+              className={`rounded-full px-3.5 py-1.5 transition-colors ${mode === "KOMPONEN" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
             >
               Per Komponen
             </button>
@@ -366,7 +366,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
 
       {/* Review */}
       <div className="space-y-3 p-4">
-        <div className="rounded-md border border-border bg-muted/20 p-3 text-xs">
+        <div className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
           <HeaderLine label="Kementerian Negara/Lembaga" value="Kementerian Perhubungan" />
           <HeaderLine label="Unit Eselon II/Satker" value={ctx.satker} />
           <HeaderLine label="Program" value={unit.programUraian} />
@@ -379,7 +379,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="data-table zebra text-xs">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-left uppercase tracking-wide text-muted-foreground">
                 <th className="px-2 py-1.5 font-semibold">Kode</th>
@@ -403,7 +403,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
               ))}
               <tr className="border-t-2 border-border bg-muted/40 font-bold">
                 <td className="px-2 py-1.5" colSpan={6}>JUMLAH BIAYA</td>
-                <td className="px-2 py-1.5 text-right font-mono tabular-nums">{fmtN(unit.total)}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{fmtN(unit.total)}</td>
               </tr>
             </tbody>
           </table>
@@ -448,10 +448,10 @@ function ContextRow({
 }: { kode: string; uraian: string; indent: number; jumlah: number; bold?: boolean }) {
   return (
     <tr className={`border-b border-border ${bold ? "font-semibold" : ""}`}>
-      <td className="px-2 py-1 font-mono">{kode}</td>
+      <td className="px-2 py-1 tabular-nums">{kode}</td>
       <td className="px-2 py-1"><span style={{ paddingLeft: indent * 10 }}>{uraian}</span></td>
       <td colSpan={4}></td>
-      <td className="px-2 py-1 text-right font-mono tabular-nums">{fmtN(jumlah)}</td>
+      <td className="px-2 py-1 text-right tabular-nums">{fmtN(jumlah)}</td>
     </tr>
   );
 }
@@ -461,7 +461,7 @@ function LineRow({ line }: { line: RabLine }) {
   const bold = line.level === "SUB_KOMPONEN" || line.level === "AKUN";
   return (
     <tr className={`border-b border-border ${bold ? "font-semibold" : ""}`}>
-      <td className="px-2 py-1 font-mono">{line.kode}</td>
+      <td className="px-2 py-1 tabular-nums">{line.kode}</td>
       <td className="px-2 py-1">
         <span style={{ paddingLeft: indent * 10 }}>{line.isDetail ? "- " : ""}{line.uraian}</span>
       </td>
@@ -469,7 +469,7 @@ function LineRow({ line }: { line: RabLine }) {
       <td className="px-2 py-1 text-right tabular-nums">{line.isDetail && line.vol != null ? fmtN(line.vol) : ""}</td>
       <td className="px-2 py-1">{line.isDetail ? (line.satuan ?? "") : ""}</td>
       <td className="px-2 py-1 text-right tabular-nums">{line.isDetail && line.harga != null ? fmtN(line.harga) : ""}</td>
-      <td className="px-2 py-1 text-right font-mono tabular-nums">{fmtN(line.jumlah)}</td>
+      <td className="px-2 py-1 text-right tabular-nums">{fmtN(line.jumlah)}</td>
     </tr>
   );
 }

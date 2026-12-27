@@ -7,18 +7,18 @@ import { cn } from "@/lib/utils";
 
 /** Blok berdenyut (shimmer) — batu bata dasar semua skeleton. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-muted", className)} />;
+  return <div className={cn("animate-pulse rounded-lg bg-foreground/[0.07]", className)} />;
 }
 
 /** Skeleton daftar kartu berbaris (mis. daftar usulan / daftar review). */
 export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div
-      className="divide-y divide-border rounded-xl border border-border"
+      className="space-y-2 rounded-2xl bg-card p-3"
       aria-hidden
     >
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 p-4">
+        <div key={i} className="flex items-center gap-4 rounded-xl bg-muted/60 p-4">
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3 w-1/2" />
@@ -36,10 +36,10 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
 export function PageSkeleton() {
   return (
     <div className="space-y-5" aria-hidden>
-      <Skeleton className="h-24 w-full rounded-2xl" />
+      <Skeleton className="h-36 w-full rounded-2xl" />
       <div className="flex flex-wrap gap-3">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-9 w-40 rounded-full" />
+        <Skeleton className="h-9 w-40 rounded-full" />
       </div>
       <TableSkeleton rows={8} />
     </div>

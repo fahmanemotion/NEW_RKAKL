@@ -2,22 +2,42 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Anchor, LogOut, Menu, X } from 'lucide-react';
+import { ChevronLeft, LogOut, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme';
-import { navForRole, type NavItem } from './nav';
+import { Brand } from './brand';
+import { NAV, navForRole, type NavItem } from './nav';
 import { PresenceProvider, PresencePanel } from './presence';
 import { RouteProgress, LinkPendingIcon } from '@/components/ui/loading';
 import type { CurrentUser } from '@/lib/auth';
-import { STATUS_COLOR } from '@/lib/constants';
+
+const LIPAT_KEY = 'sippt:sidebar_lipat';
+const GROUPS: NavItem['group'][] = ['Menu', 'Administrasi'];
+
+function initials(nama: string | null) {
+  const kata = (nama ?? '').trim().split(/\s+/).filter(Boolean);
+  return ((kata[0]?.[0] ?? '') + (kata[1]?.[0] ?? '')).toUpperCase() || '?';
+}
 
 export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satkerLogo?: string | null; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
+  // Sidebar dilipat (hanya layar besar). Pilihan diingat di peramban ini.
+  const [lipat, setLipat] = React.useState(false);
   const items = navForRole(user.role);
+  const title = NAV.find((n) => pathname.startsWith(n.href))?.label ?? '';
+
+  React.useEffect(() => {
+    try { setLipat(localStorage.getItem(LIPAT_KEY) === '1'); } catch { /* abaikan */ }
+  }, []);
+
+  function toggleLipat() {
+    const next = !lipat;
+    setLipat(next);
+    try { localStorage.setItem(LIPAT_KEY, next ? '1' : '0'); } catch { /* abaikan */ }
+  }
 
   async function logout() {
     await createClient().auth.signOut();
@@ -28,34 +48,85 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
   return (
     <PresenceProvider user={user}>
       <RouteProgress />
-      <div className="flex min-h-screen bg-background">
-        {/* ── Sidebar ─────────────────────────────────────────────────── */}
-        <aside
-          className={cn(
-            'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col app-sidebar bg-sidebar text-sidebar-foreground transition-transform lg:translate-x-0',
-            open && 'translate-x-0',
-          )}
-        >
-          {/* orb warna dekoratif (di belakang konten) */}
-          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="absolute -left-8 -top-10 size-44 rounded-full bg-cyan-400/25 blur-3xl" />
-            <div className="absolute -right-10 top-1/3 size-40 rounded-full bg-indigo-500/25 blur-3xl" />
-            <div className="absolute -bottom-16 left-1/4 size-48 rounded-full bg-teal-400/15 blur-3xl" />
-          </div>
+      <div className="min-h-screen">
+        {/* ── Header: menyatu dengan latar ────────────────────────────── */}
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-background/90 px-4 backdrop-blur-md lg:h-[76px] lg:px-5">
+          <button
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label="Buka menu"
+          >
+            <Menu className="size-5" />
+          </button>
 
-          {/* Logo + identitas satker */}
-          <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-white shadow-lg shadow-cyan-500/30 ring-1 ring-white/20">
-              <Anchor className="size-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-bold leading-tight tracking-wide text-white">SIRANGGA</div>
-              <div className="truncate text-[11px] leading-tight text-sidebar-foreground/55">
-                {user.satker_nama ?? 'Satuan Kerja'}
+          <div className="hidden w-[15rem] shrink-0 lg:block">
+            <Brand caption={user.satker_nama ?? 'Satuan Kerja'} />
+          </div>
+          <div className="hidden h-9 w-px bg-border lg:block" />
+          {satkerLogo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={satkerLogo}
+              alt="Logo satker"
+              className="h-9 w-auto max-w-[90px] shrink-0 object-contain sm:max-w-[150px] lg:ml-2"
+            />
+          )}
+          <p
+            className={cn(
+              'truncate text-lg font-semibold text-heading lg:pl-2 lg:text-2xl lg:font-medium',
+              satkerLogo && 'hidden sm:block', // layar sempit: ruangnya untuk logo
+            )}
+          >
+            {title}
+          </p>
+
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <div className="flex items-center gap-2.5">
+              <span
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-sm font-bold text-primary"
+                title={user.nama ?? undefined}
+                aria-hidden
+              >
+                {initials(user.nama)}
+              </span>
+              <div className="hidden max-w-[200px] sm:block">
+                <div className="truncate text-sm font-semibold leading-tight">{user.nama}</div>
+                {user.role && <div className="truncate text-xs text-muted-foreground">{user.role}</div>}
               </div>
             </div>
             <button
-              className="rounded-md p-1 text-sidebar-foreground/70 hover:bg-white/10 hover:text-white lg:hidden"
+              onClick={logout}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-4"
+              title="Keluar dari aplikasi"
+            >
+              <LogOut className="size-4" />
+              <span className="hidden lg:inline">Keluar</span>
+              <span className="sr-only lg:hidden">Keluar</span>
+            </button>
+          </div>
+        </header>
+
+        {open && (
+          <div
+            className="fixed inset-0 z-30 animate-fade-in bg-navy-950/45 backdrop-blur-sm lg:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+
+        {/* ── Sidebar: kartu mengambang ───────────────────────────────── */}
+        <aside
+          className={cn(
+            'fixed bottom-3 left-3 top-3 z-40 flex w-64 -translate-x-[110%] flex-col overflow-y-auto rounded-3xl border border-transparent bg-card card-elevated transition-[transform,width] duration-200 dark:border-border',
+            'lg:bottom-5 lg:left-5 lg:top-[76px] lg:z-10 lg:translate-x-0',
+            open && 'translate-x-0',
+            lipat ? 'lg:w-[72px]' : 'lg:w-60',
+          )}
+        >
+          <div className="flex items-center justify-between gap-2 px-5 pt-5 lg:hidden">
+            <Brand caption={user.satker_nama ?? 'Satuan Kerja'} />
+            <button
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"
               onClick={() => setOpen(false)}
               aria-label="Tutup menu"
             >
@@ -63,102 +134,71 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
             </button>
           </div>
 
-          {/* Navigasi */}
-          <nav className="shrink-0 space-y-0.5 px-3 pb-2 pt-3">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/40">
-              Menu
-            </p>
-            {items.map((it: NavItem) => {
-              const active = pathname.startsWith(it.href);
-              const Icon = it.icon;
+          <nav className="shrink-0 px-3 pb-3 pt-4" aria-label="Menu utama">
+            {GROUPS.map((g) => {
+              const list = items.filter((it) => it.group === g);
+              if (list.length === 0) return null;
               return (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                    active
-                      ? 'nav-active'
-                      : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/[0.12] hover:text-white',
-                  )}
-                >
-                  <LinkPendingIcon
-                    Icon={Icon}
-                    className={cn(
-                      'size-[18px] shrink-0 transition-colors',
-                      active ? 'text-sidebar-accent' : 'text-sidebar-foreground/55 group-hover:text-sidebar-accent',
+                <div key={g} className="[&+&]:mt-3 [&+&]:border-t [&+&]:border-border [&+&]:pt-3">
+                  <div className={cn('mb-1.5 flex h-8 items-center justify-between pl-3 pr-1', lipat && (g === 'Menu' ? 'lg:justify-center lg:px-0' : 'lg:hidden'))}>
+                    <span className={cn('text-xs font-medium uppercase tracking-wide text-heading', lipat && 'lg:hidden')}>
+                      {g}
+                    </span>
+                    {g === 'Menu' && (
+                      <button
+                        type="button"
+                        onClick={toggleLipat}
+                        className="hidden size-7 place-items-center rounded-full border border-foreground/70 text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid"
+                        aria-label={lipat ? 'Lebarkan menu' : 'Lipat menu'}
+                        title={lipat ? 'Lebarkan menu' : 'Lipat menu'}
+                      >
+                        <ChevronLeft className={cn('size-4 transition-transform', lipat && 'rotate-180')} />
+                      </button>
                     )}
-                  />
-                  {it.label}
-                </Link>
+                  </div>
+                  <ul className="space-y-1">
+                    {list.map((it) => {
+                      const active = pathname.startsWith(it.href);
+                      return (
+                        <li key={it.href}>
+                          <Link
+                            href={it.href}
+                            onClick={() => setOpen(false)}
+                            aria-current={active ? 'page' : undefined}
+                            title={lipat ? it.label : undefined}
+                            className={cn(
+                              'flex h-11 items-center gap-3 rounded-full px-4 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              lipat && 'lg:justify-center lg:px-0',
+                              active
+                                ? 'bg-primary font-medium text-primary-foreground'
+                                : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                            )}
+                          >
+                            <LinkPendingIcon Icon={it.icon} className="size-5 shrink-0" />
+                            <span className={cn(lipat && 'lg:sr-only')}>{it.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               );
             })}
           </nav>
 
-          {/* Panel kolaborasi (hanya di halaman input anggaran). Saat tidak
-              aktif → null; ruang sidebar dibiarkan lapang. */}
-          <PresencePanel />
+          {/* Panel kolaborasi (hanya di modul Penganggaran). */}
+          <PresencePanel ringkas={lipat} />
         </aside>
 
-        {open && (
-          <div
-            className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-            onClick={() => setOpen(false)}
-          />
-        )}
-
         {/* ── Konten ──────────────────────────────────────────────────── */}
-        <div className="flex flex-1 flex-col lg:pl-64">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-card/70 px-4 shadow-sm backdrop-blur-md">
-            <button
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
-              onClick={() => setOpen(true)}
-              aria-label="Buka menu"
-            >
-              <Menu className="size-5" />
-            </button>
-
-            {satkerLogo && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={satkerLogo}
-                alt="Logo satker"
-                className="h-9 w-auto max-w-[150px] object-contain"
-              />
-            )}
-
-            <div className="ml-auto flex items-center gap-2 sm:gap-3">
-              {/* Identitas: nama + role (jabatan tidak ditampilkan). */}
-              <div className="flex items-center gap-2.5">
-                <span className="hidden text-sm font-medium leading-none sm:inline">
-                  {user.nama}
-                </span>
-                {user.role && (
-                  <Badge className={STATUS_COLOR.Draft}>{user.role}</Badge>
-                )}
-              </div>
-
-              <div className="hidden h-6 w-px bg-border sm:block" />
-
-              {/* Aksi: ganti tema + keluar, dikelompokkan berdampingan. */}
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <ThemeToggle />
-                <button
-                  onClick={logout}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                  title="Keluar dari aplikasi"
-                >
-                  <LogOut className="size-4" />
-                  <span className="hidden sm:inline">Keluar</span>
-                </button>
-              </div>
-            </div>
-          </header>
-
-          <main className="flex-1 p-4 lg:p-6">{children}</main>
-        </div>
+        <main
+          className={cn(
+            'px-4 pb-6 transition-[padding] duration-200 lg:pr-5',
+            lipat ? 'lg:pl-[112px]' : 'lg:pl-[280px]',
+          )}
+        >
+          {children}
+        </main>
       </div>
     </PresenceProvider>
   );

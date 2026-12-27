@@ -175,7 +175,7 @@ export function SatkerManager({ satkerId }: { satkerId: string | null }) {
 
   if (!row) {
     return (
-      <div className="rounded-md border border-amber-400/50 bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+      <div className="rounded-lg border border-peach-400/50 bg-peach-50 p-4 text-sm text-peach-800 dark:bg-peach-950/20 dark:text-peach-300">
         Belum ada data satker yang dapat diubah. Pastikan akun Anda tertaut ke sebuah satker, atau tambahkan satker terlebih dahulu.
       </div>
     );
@@ -184,12 +184,12 @@ export function SatkerManager({ satkerId }: { satkerId: string | null }) {
   return (
     <div className="max-w-xl">
       <Card className="overflow-hidden">
-        <div className="flex items-center gap-2.5 border-b border-border p-4">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex items-center gap-2.5 px-5 pb-3 pt-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
             <Building2 className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Identitas Satker</h2>
+            <h2 className="text-base font-semibold">Identitas Satker</h2>
             <p className="text-xs text-muted-foreground">
               Berlaku di seluruh aplikasi &amp; laporan RAB setelah disimpan.
             </p>
@@ -212,7 +212,7 @@ export function SatkerManager({ satkerId }: { satkerId: string | null }) {
               </div>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">
                     <Upload className="size-4" /> {logo ? "Ganti Logo" : "Unggah Logo"}
                     <input type="file" accept="image/*" className="hidden" onChange={onPickLogo} />
                   </label>
@@ -244,7 +244,7 @@ export function SatkerManager({ satkerId }: { satkerId: string | null }) {
               </div>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent">
                     <Upload className="size-4" /> {logoTor ? "Ganti Logo TOR" : "Unggah Logo TOR"}
                     <input type="file" accept="image/*" className="hidden" onChange={onPickLogoTor} />
                   </label>

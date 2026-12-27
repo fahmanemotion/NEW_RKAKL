@@ -3,7 +3,7 @@ import * as React from "react";
 import type { GridRow } from "@/lib/tree";
 import { fmtN } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { ChevronRight, ChevronDown, Check } from "lucide-react";
+import { ChevronRight, ChevronDown, Check, Lock } from "lucide-react";
 
 const SD_KODE: Record<string, string> = { RM: "A00", BLU: "F00", SBSN: "SBSN" };
 
@@ -44,7 +44,7 @@ export function TreeGrid({
   const showCheck = !!onToggleCheck;
   return (
     <div
-      className="overflow-auto rounded-md border border-border"
+      className="overflow-auto rounded-2xl border border-border bg-card"
       style={{ maxHeight: "62vh" }}
     >
       <table className="saktigrid">
@@ -85,7 +85,7 @@ export function TreeGrid({
                 r.id === selectedId && "is-selected",
                 (checkedIds?.has(r.id) ?? false) &&
                   "bg-primary/10 outline outline-1 -outline-offset-1 outline-primary/20",
-                lockedOther && "bg-orange-200/50 dark:bg-orange-900/30",
+                lockedOther && "bg-peach-200/50 dark:bg-peach-900/30",
                 ownedMine && "bg-emerald-100/50 dark:bg-emerald-900/20",
               );
               const sd =
@@ -125,7 +125,7 @@ export function TreeGrid({
                           }}
                           aria-label={checked ? "Batal pilih" : "Pilih"}
                           className={cn(
-                            "inline-flex size-4 items-center justify-center rounded border align-middle",
+                            "inline-flex size-4 items-center justify-center rounded-[5px] border align-middle",
                             checked
                               ? "border-primary bg-primary text-primary-foreground"
                               : "border-input bg-background hover:border-primary",
@@ -146,10 +146,10 @@ export function TreeGrid({
                           onToggleKomponen?.(r);
                         }}
                         className={cn(
-                          "mr-1.5 inline-flex size-5 -translate-y-px items-center justify-center rounded border align-middle shadow-sm transition-colors",
+                          "mr-1.5 inline-flex size-5 -translate-y-px items-center justify-center rounded-full border align-middle transition-colors",
                           expanded
-                            ? "border-amber-300 bg-amber-100 text-amber-700 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-                            : "border-sky-300 bg-sky-100 text-sky-700 hover:bg-sky-200 dark:border-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
+                            ? "border-peach-300 bg-peach-100 text-peach-700 hover:bg-peach-200 dark:border-peach-700 dark:bg-peach-900/40 dark:text-peach-300"
+                            : "border-brand-300 bg-brand-100 text-brand-700 hover:bg-brand-200 dark:border-brand-700 dark:bg-brand-900/40 dark:text-brand-300",
                         )}
                         aria-label={expanded ? "Tutup" : "Buka"}
                         title={expanded ? "Tutup rincian" : "Buka rincian"}
@@ -165,14 +165,14 @@ export function TreeGrid({
                     {r.type === "KRO" && r.ref?.dikerjakan_oleh_nama ? (
                       <span
                         className={cn(
-                          "ml-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
+                          "ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] not-italic font-medium",
                           r.ref.dikerjakan_oleh === meId
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-                            : "bg-orange-200/80 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
+                            : "bg-peach-200/80 text-peach-800 dark:bg-peach-900/50 dark:text-peach-200",
                         )}
                         title={`Dikerjakan oleh ${r.ref.dikerjakan_oleh_nama}`}
                       >
-                        🔒 {r.ref.dikerjakan_oleh === meId ? "Anda" : r.ref.dikerjakan_oleh_nama}
+                        <Lock className="size-3" /> {r.ref.dikerjakan_oleh === meId ? "Anda" : r.ref.dikerjakan_oleh_nama}
                       </span>
                     ) : null}
                   </td>

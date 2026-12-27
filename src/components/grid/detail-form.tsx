@@ -125,10 +125,10 @@ export function DetailForm({
     >
       <div className="space-y-4">
         {/* Info akun */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-muted px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
           {akunInfo ? (
             <>
-              <span><span className="text-muted-foreground">Akun:</span> <span className="font-mono">{akunInfo.kode}</span> {akunInfo.uraian}</span>
+              <span><span className="text-muted-foreground">Akun:</span> <span className="tabular-nums">{akunInfo.kode}</span> {akunInfo.uraian}</span>
               <span><span className="text-muted-foreground">Sumber Dana:</span> <strong>{akunInfo.sumberDana}</strong></span>
               {akunInfo.kategori && <span><span className="text-muted-foreground">Kategori:</span> <strong>{akunInfo.kategori}</strong></span>}
             </>

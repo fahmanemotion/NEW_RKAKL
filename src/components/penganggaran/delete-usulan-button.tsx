@@ -58,7 +58,7 @@ export function DeleteUsulanButton({
         disabled={disabled}
         title={disabled ? (disabledReason ?? "Tidak dapat dihapus") : "Hapus usulan"}
         aria-label="Hapus usulan"
-        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
+        className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
       >
         <Trash2 className="size-4" />
       </button>
@@ -97,7 +97,7 @@ export function DeleteUsulanButton({
           </div>
         </div>
         {err && (
-          <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {err}
           </p>
         )}

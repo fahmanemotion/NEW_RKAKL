@@ -1,9 +1,11 @@
 import { Suspense } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { requireUser } from '@/lib/auth';
 import { NewUsulanButton } from '@/components/penganggaran/new-usulan-dialog';
 import { UsulanList, type UsulanListRow } from '@/components/penganggaran/usulan-list';
 import { ListSkeleton } from '@/components/ui/skeleton';
+import { PageHero } from '@/components/ui/page-hero';
 
 // Streaming (#2): halaman TIDAK menunggu data. Rangka (judul + tombol Buat
 // Usulan) dirender SEKETIKA; daftar usulan dibungkus <Suspense> sehingga mengalir
@@ -11,13 +13,14 @@ import { ListSkeleton } from '@/components/ui/skeleton';
 export default function PenganggaranListPage() {
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Penganggaran</h1>
-          <p className="text-sm text-muted-foreground">Daftar usulan anggaran satker Anda.</p>
-        </div>
+      <PageHero
+        icon={<FileSpreadsheet />}
+        eyebrow="RKA-KL"
+        title="Penganggaran"
+        description="Daftar usulan anggaran satker Anda."
+      >
         <NewUsulanButton />
-      </div>
+      </PageHero>
 
       <Suspense fallback={<ListSkeleton />}>
         <UsulanData />

@@ -6,22 +6,23 @@ import {
   Loader2,
   Inbox,
   AlertTriangle,
-  Wallet,
-  Building2,
-  Briefcase,
-  Users2,
-  Package,
-  Hammer,
   RotateCcw,
   Layers,
   ChevronsUpDown,
   Check,
 } from "lucide-react";
-import { Card, Input, Select } from "@/components/ui";
+import { Button, Card, CardHeader, SearchInput, SumberChip } from "@/components/ui";
+import {
+  JenisBelanjaCard,
+  KategoriCard,
+  TahapChart,
+  TotalCard,
+  type UsulanRingkas,
+} from "@/components/dashboard/ringkasan";
 import { createClient } from "@/lib/supabase";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
-import { fmtRp, fmtN } from "@/lib/constants";
-import { TAHAP_LABEL, TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
+import { fmtN } from "@/lib/constants";
+import { TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
 import type { UsulanStruktur } from "@/types/database";
 import {
   buildDashboardRows,
@@ -29,41 +30,16 @@ import {
   type DashAkunRow,
 } from "@/lib/dashboard-data";
 
-export interface UsulanRingkas {
-  id: string;
-  tahun: number;
-  tahap: string; // TahapPagu
-  status: string;
-  total: number;
-}
+export type { UsulanRingkas };
 
 const ALL = "__all__";
 
-function SumberChip({ s }: { s: string }) {
-  const cls =
-    s === "BLU"
-      ? "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
-      : s === "SBSN"
-        ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-        : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
-  return (
-    <span
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${cls}`}
-    >
-      {s}
-    </span>
-  );
-}
-
 function KategoriChip({ k }: { k: string }) {
-  const cls =
-    k === "NON"
-      ? "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300"
-      : "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300";
   return (
-    <span
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${cls}`}
-    >
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+      <span
+        className={`size-2 rounded-full ${k === "NON" ? "bg-peach-400" : "bg-brand-500"}`}
+      />
       {k}
     </span>
   );
@@ -266,83 +242,13 @@ export function DashboardClient({
     });
 
   const noUsulan = usulanList.length === 0;
-  const tahapLabel = tahap ? (TAHAP_LABEL[tahap as TahapPagu] ?? tahap) : "—";
   const statusNow = usulan?.status ?? null;
 
   return (
-    <div className="space-y-6">
-      {/* ── Header hero ─────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border card-elevated bg-gradient-to-br from-[hsl(214_92%_46%)] via-[hsl(206_92%_40%)] to-[hsl(217_56%_24%)] text-white">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-sky-300/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-              Ringkasan Anggaran
-            </p>
-            <h1 className="mt-1 truncate text-2xl font-bold tracking-tight">
-              {satkerNama}
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/85">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 font-medium ring-1 ring-inset ring-white/20">
-                TA {tahun ?? "—"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 font-medium ring-1 ring-inset ring-white/20">
-                {tahapLabel}
-              </span>
-              {statusNow && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 ring-1 ring-inset ring-white/15">
-                  <span className="size-1.5 rounded-full bg-emerald-300" />
-                  {statusNow}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Pemilih Tahun & Tahap pada permukaan kaca */}
-          <div className="flex shrink-0 flex-wrap items-end gap-2.5">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahun Anggaran
-              </label>
-              <Select
-                value={tahun ?? ""}
-                onChange={(e) => setTahun(Number(e.target.value))}
-                disabled={years.length === 0}
-                className="min-w-[120px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur placeholder:text-white/60 [&>option]:text-foreground"
-              >
-                {years.length === 0 && <option value="">—</option>}
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    TA {y}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahap Pagu
-              </label>
-              <Select
-                value={tahap ?? ""}
-                onChange={(e) => setTahap(e.target.value)}
-                disabled={tahapList.length === 0}
-                className="min-w-[190px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-              >
-                {tahapList.length === 0 && <option value="">—</option>}
-                {tahapList.map((u) => (
-                  <option key={u.id} value={u.tahap}>
-                    {TAHAP_LABEL[u.tahap as TahapPagu] ?? u.tahap} · {u.status}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {noUsulan ? (
-        <Card className="p-10 text-center">
+        <Card className="p-12 text-center">
+          <h1 className="sr-only">{satkerNama}</h1>
           <Inbox className="mx-auto mb-3 size-8 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
             Belum ada usulan anggaran. Mulai menyusun di menu{" "}
@@ -352,104 +258,55 @@ export function DashboardClient({
       ) : (
         <>
           {/* ── Ringkasan ──────────────────────────────────────────────── */}
-          <div className="space-y-4">
-            {/* Kartu utama: total + komposisi */}
-            <Card className="p-5 sm:p-6">
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
-                      <Wallet className="size-4" />
-                    </span>
-                    Total Pagu Usulan
-                  </div>
-                  <p className="mt-3 text-3xl font-bold tabular-nums sm:text-4xl">
-                    {fmtRp(sum.total)}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {fmtN(sum.akunCount)} akun
-                    {anyFilter && " (sesuai filter)"}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {sum.rm > 0 && (
-                    <SourcePill label="RM" value={sum.rm} total={sum.total} cls="text-blue-600 dark:text-blue-300" />
-                  )}
-                  {sum.blu > 0 && (
-                    <SourcePill label="BLU" value={sum.blu} total={sum.total} cls="text-violet-600 dark:text-violet-300" />
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <CompositionBar
-                  title="Kategori"
-                  total={sum.total}
-                  segments={[
-                    { label: "Operasional", value: sum.ops, cls: "bg-teal-500" },
-                    { label: "Non Operasional", value: sum.non, cls: "bg-orange-500" },
-                  ]}
-                />
-                <CompositionBar
-                  title="Jenis Belanja"
-                  total={sum.total}
-                  segments={[
-                    { label: "Pegawai", value: sum.pegawai, cls: "bg-cyan-500" },
-                    { label: "Barang", value: sum.barang, cls: "bg-emerald-500" },
-                    { label: "Modal", value: sum.modal, cls: "bg-amber-500" },
-                  ]}
-                />
-              </div>
-            </Card>
-
-            {/* Tile rincian */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              <StatTile icon={Building2} tint={TINTS.teal} label="Operasional" value={sum.ops} total={sum.total} />
-              <StatTile icon={Briefcase} tint={TINTS.orange} label="Non Operasional" value={sum.non} total={sum.total} />
-              <StatTile icon={Users2} tint={TINTS.cyan} label="Belanja Pegawai" value={sum.pegawai} total={sum.total} />
-              <StatTile icon={Package} tint={TINTS.emerald} label="Belanja Barang" value={sum.barang} total={sum.total} />
-              <StatTile icon={Hammer} tint={TINTS.amber} label="Belanja Modal" value={sum.modal} total={sum.total} />
-            </div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <TotalCard
+              satkerNama={satkerNama}
+              sum={sum}
+              loading={loading}
+              terfilter={anyFilter}
+              status={statusNow}
+              years={years}
+              tahun={tahun}
+              onTahun={setTahun}
+              tahapList={tahapList}
+              tahap={tahap}
+              onTahap={setTahap}
+            />
+            <TahapChart tahun={tahun} list={tahapList} tahap={tahap} />
+          </div>
+          <div className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+            <JenisBelanjaCard sum={sum} loading={loading} />
+            <KategoriCard sum={sum} loading={loading} />
           </div>
 
           {/* ── Daftar Usulan Kegiatan ─────────────────────────────────── */}
           <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
-                  <Layers className="size-4" />
-                </span>
-                <h2 className="text-base font-semibold">Daftar Usulan Kegiatan</h2>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                  {fmtN(filtered.length)}
-                </span>
-              </div>
+            <CardHeader icon={<Layers />} title="Daftar Usulan Kegiatan" count={fmtN(filtered.length)}>
               {filtered.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  {sum.rm > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
-                      <span className="font-medium text-muted-foreground">RM</span>
-                      <span className="font-mono font-semibold tabular-nums">{fmtN(sum.rm)}</span>
-                    </span>
-                  )}
-                  {sum.blu > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
-                      <span className="font-medium text-muted-foreground">BLU</span>
-                      <span className="font-mono font-semibold tabular-nums">{fmtN(sum.blu)}</span>
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1 ring-1 ring-primary/20">
-                    <span className="font-semibold text-primary">Total</span>
-                    <span className="font-mono text-sm font-bold tabular-nums text-primary">{fmtN(sum.total)}</span>
-                  </span>
-                </div>
+                <dl className="flex flex-wrap items-center gap-2 text-xs">
+                  {[
+                    { label: "RM", value: sum.rm },
+                    { label: "BLU", value: sum.blu },
+                  ]
+                    .filter((x) => x.value > 0)
+                    .map((x) => (
+                      <div key={x.label} className="flex gap-1.5 rounded-full bg-muted px-3 py-1.5">
+                        <dt className="text-muted-foreground">{x.label}</dt>
+                        <dd className="font-semibold tabular-nums">{fmtN(x.value)}</dd>
+                      </div>
+                    ))}
+                  <div className="flex gap-1.5 rounded-full bg-accent px-3 py-1.5 text-accent-foreground">
+                    <dt>Total</dt>
+                    <dd className="font-bold tabular-nums">{fmtN(sum.total)}</dd>
+                  </div>
+                </dl>
               )}
-            </div>
+            </CardHeader>
 
             {/* Filter strip — grid sejajar:
                 Kol1: Program / Komponen · Kol2: KRO / RO ·
                 Kol3-4: Akun (atas) di atas Sumber+Kategori · Kol5: Reset / Cari */}
-            <div className="grid grid-cols-2 items-end gap-2 border-b border-border bg-muted/40 p-3 lg:grid-cols-[2fr_2fr_0.85fr_0.85fr_minmax(200px,1.4fr)]">
+            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2.5 px-5 pb-4 pt-1 lg:grid-cols-[2fr_2fr_0.85fr_0.85fr_minmax(250px,1.6fr)]">
               <FilterSelect className="lg:col-start-1 lg:row-start-1" label="Program" value={fProg} onChange={onProg} options={opt(cascade.progM)} />
               <FilterSelect className="lg:col-start-2 lg:row-start-1" label="KRO" value={fKro} onChange={onKro} options={opt(cascade.kroM)} />
               <FilterSelect className="lg:col-start-3 lg:col-span-2 lg:row-start-1" label="Akun" value={fAkun} onChange={setFAkun} options={opt(cascade.akunM)} />
@@ -472,35 +329,34 @@ export function DashboardClient({
               />
 
               {anyFilter && (
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={resetFilters}
-                  className="inline-flex h-8 items-center justify-center gap-1.5 self-end rounded-md border border-input bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:col-start-5 lg:row-start-1 lg:w-auto lg:justify-self-end"
+                  className="h-9 self-end lg:col-start-5 lg:row-start-1 lg:justify-self-end"
                 >
                   <RotateCcw className="size-3.5" />
                   Reset
-                </button>
+                </Button>
               )}
-              <div className="col-span-2 flex h-9 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:ring-2 focus-within:ring-ring lg:col-span-1 lg:col-start-5 lg:row-start-2">
-                <Search className="size-3.5 shrink-0 text-muted-foreground" />
-                <Input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Cari KODE, uraian, atau nilai…"
-                  className="h-7 border-0 px-0 shadow-none focus-visible:ring-0"
-                />
-              </div>
+              <SearchInput
+                className="col-span-2 lg:col-span-1 lg:col-start-5 lg:row-start-2 [&_input]:h-9"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Cari kode, uraian, nilai…"
+              />
             </div>
 
             {/* Tabel */}
-            <div className="max-h-[62vh] overflow-auto">
-              <table className="w-full text-sm">
+            <div className="max-h-[62vh] overflow-auto px-3 pb-3">
+              <table className="data-table text-sm">
                 <thead>
-                  <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                    <th className="px-3 py-2.5 font-semibold">Kode</th>
-                    <th className="px-3 py-2.5 font-semibold">Uraian / Akun</th>
-                    <th className="px-3 py-2.5 font-semibold">Sumber</th>
-                    <th className="px-3 py-2.5 font-semibold">Kategori</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Pagu Usulan</th>
+                  <tr>
+                    <th className="px-3">Kode</th>
+                    <th className="px-3">Uraian / Akun</th>
+                    <th className="px-3">Sumber</th>
+                    <th className="px-3">Kategori</th>
+                    <th className="px-3 text-right">Pagu Usulan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -541,11 +397,9 @@ export function DashboardClient({
                         <React.Fragment key={r.id}>
                           <tr
                             onClick={() => hasDetails && toggle(r.id)}
-                            className={`border-b border-border transition-colors hover:bg-accent/50 ${
-                              hasDetails ? "cursor-pointer" : ""
-                            }`}
+                            className={hasDetails ? "cursor-pointer" : undefined}
                           >
-                            <td className="whitespace-nowrap px-3 py-2.5 align-top font-mono text-xs text-muted-foreground">
+                            <td className="whitespace-nowrap px-3 py-2.5 align-top tabular-nums text-xs text-muted-foreground">
                               <span className="inline-flex items-center gap-1">
                                 {hasDetails && (
                                   <ChevronRight
@@ -581,13 +435,13 @@ export function DashboardClient({
                                 )}
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-mono text-xs tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right align-top text-xs tabular-nums">
                               {fmtN(r.pagu)}
                             </td>
                           </tr>
                           {open &&
                             r.details.map((d) => (
-                              <tr key={d.id} className="border-b border-border bg-muted/30 text-xs">
+                              <tr key={d.id} className="text-xs [&>td]:!rounded-none [&>td]:bg-muted/50">
                                 <td className="px-3 py-1.5"></td>
                                 <td className="px-3 py-1.5 pl-6 text-muted-foreground">
                                   <span className="mr-1 text-muted-foreground/60">↳</span>
@@ -604,7 +458,7 @@ export function DashboardClient({
                                 <td className="px-3 py-1.5">
                                   {d.kategori !== "-" ? <KategoriChip k={d.kategori} /> : "—"}
                                 </td>
-                                <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
+                                <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">
                                   {fmtN(d.pagu)}
                                 </td>
                               </tr>
@@ -619,120 +473,6 @@ export function DashboardClient({
           </Card>
         </>
       )}
-    </div>
-  );
-}
-
-/* ── Komponen presentasional ─────────────────────────────────────────────── */
-
-type Tint = { bg: string; fg: string; bar: string };
-const TINTS: Record<string, Tint> = {
-  teal: { bg: "bg-teal-100 dark:bg-teal-900/40", fg: "text-teal-600 dark:text-teal-300", bar: "bg-teal-500" },
-  orange: { bg: "bg-orange-100 dark:bg-orange-900/40", fg: "text-orange-600 dark:text-orange-300", bar: "bg-orange-500" },
-  cyan: { bg: "bg-cyan-100 dark:bg-cyan-900/40", fg: "text-cyan-600 dark:text-cyan-300", bar: "bg-cyan-500" },
-  emerald: { bg: "bg-emerald-100 dark:bg-emerald-900/40", fg: "text-emerald-600 dark:text-emerald-300", bar: "bg-emerald-500" },
-  amber: { bg: "bg-amber-100 dark:bg-amber-900/40", fg: "text-amber-600 dark:text-amber-300", bar: "bg-amber-500" },
-};
-
-function pct(part: number, total: number): string {
-  if (!total) return "0%";
-  return ((part / total) * 100).toFixed(1) + "%";
-}
-
-function StatTile({
-  icon: Icon,
-  tint,
-  label,
-  value,
-  total,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  tint: Tint;
-  label: string;
-  value: number;
-  total: number;
-}) {
-  const share = total > 0 ? (value / total) * 100 : 0;
-  return (
-    <Card className="p-4 transition-shadow hover:shadow-md">
-      <div className="flex items-center justify-between">
-        <span className={`grid size-9 place-items-center rounded-xl ${tint.bg} ${tint.fg}`}>
-          <Icon className="size-4" />
-        </span>
-        <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-          {share > 0 ? pct(value, total) : "—"}
-        </span>
-      </div>
-      <p className="mt-3 truncate text-[13px] text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-lg font-bold tabular-nums">{fmtRp(value)}</p>
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full ${tint.bar} transition-[width] duration-500`}
-          style={{ width: `${Math.min(share, 100)}%` }}
-        />
-      </div>
-    </Card>
-  );
-}
-
-function CompositionBar({
-  title,
-  segments,
-  total,
-}: {
-  title: string;
-  segments: { label: string; value: number; cls: string }[];
-  total: number;
-}) {
-  const t = total || 1;
-  return (
-    <div>
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-        {segments.map((s) =>
-          s.value > 0 ? (
-            <div
-              key={s.label}
-              className={s.cls}
-              style={{ width: `${(s.value / t) * 100}%` }}
-              title={`${s.label}: ${fmtRp(s.value)}`}
-            />
-          ) : null,
-        )}
-      </div>
-      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
-        {segments.map((s) => (
-          <span key={s.label} className="inline-flex items-center gap-1.5">
-            <span className={`size-2 rounded-full ${s.cls}`} />
-            <span className="font-medium text-foreground">{s.label}</span>
-            <span className="tabular-nums text-muted-foreground">{pct(s.value, total)}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SourcePill({
-  label,
-  value,
-  total,
-  cls,
-}: {
-  label: string;
-  value: number;
-  total: number;
-  cls: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-muted/40 px-3 py-2">
-      <div className="flex items-center gap-2">
-        <span className={`text-xs font-bold ${cls}`}>{label}</span>
-        <span className="text-[11px] tabular-nums text-muted-foreground">{pct(value, total)}</span>
-      </div>
-      <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{fmtN(value)}</p>
     </div>
   );
 }
@@ -808,13 +548,13 @@ function FilterSelect({
 
   return (
     <div className={className}>
-      <label className="mb-1 block text-[11px] font-medium text-muted-foreground">{label}</label>
+      <label className="mb-1 block pl-3.5 text-[11px] font-medium text-muted-foreground">{label}</label>
       <div ref={wrapRef} className="relative">
         <button
           ref={btnRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex h-8 w-full min-w-0 items-center justify-between gap-1 rounded-md border border-border bg-background px-2 text-left text-xs hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="flex h-9 w-full min-w-0 items-center justify-between gap-1 rounded-full bg-muted px-3.5 text-left text-[13px] transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-haspopup="listbox"
           aria-expanded={open}
         >
@@ -825,10 +565,10 @@ function FilterSelect({
         </button>
         {open && (
           <div
-            className="absolute left-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-border bg-card text-card-foreground shadow-xl ring-1 ring-black/5"
+            className="absolute left-0 top-full z-50 mt-1.5 animate-pop-in overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl shadow-navy-950/10"
             style={{ width: Math.max(popW, 240) }}
           >
-            <div className="flex items-center gap-1.5 border-b border-border bg-card px-2 py-1.5">
+            <div className="flex items-center gap-1.5 border-b border-border bg-card px-3 py-2">
               <Search className="size-3.5 shrink-0 opacity-50" />
               <input
                 ref={inputRef}
@@ -872,7 +612,7 @@ function FilterSelect({
                       aria-selected={selected}
                       onMouseEnter={() => setHi(i)}
                       onClick={() => pick(v)}
-                      className={`flex cursor-pointer items-center gap-1.5 px-2 py-1.5 ${
+                      className={`flex cursor-pointer items-center gap-1.5 px-3 py-2 ${
                         active ? "bg-primary/10" : ""
                       } ${selected ? "font-medium text-primary" : ""}`}
                       title={lbl}

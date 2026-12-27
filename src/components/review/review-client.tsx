@@ -4,14 +4,15 @@ import type XLSXTypes from "xlsx-js-style";
 type XLSXModule = typeof import("xlsx-js-style");
 import { loadXLSXStyle } from "@/lib/xlsx-lazy";
 import { Loader2, Inbox, Download, ClipboardCheck, Eye } from "lucide-react";
-import { Card, Select, Button, Badge } from "@/components/ui";
+import { Card, Button, Badge, SumberChip } from "@/components/ui";
+import { PageHero, HeroSelect } from "@/components/ui/page-hero";
 import { RabPreviewModal } from "@/components/laporan/rab-preview";
 import { sheetToStyledHtml } from "@/lib/xlsx-preview";
 import { createClient } from "@/lib/supabase";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { fmtN, fmtRp } from "@/lib/constants";
 import { TAHAP_LABEL, TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
-import { STATUS_COLOR, type Status } from "@/lib/constants";
+import { STATUS_COLOR, STATUS_COLOR_LAIN, type Status } from "@/lib/constants";
 import type { UsulanStruktur } from "@/types/database";
 import {
   buildKertasKerja,
@@ -148,75 +149,47 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
   const ready = !!usulan && kk.rows.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header hero ─────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border card-elevated bg-gradient-to-br from-[hsl(214_92%_46%)] via-[hsl(206_92%_40%)] to-[hsl(217_56%_24%)] text-white">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-sky-300/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-              Kertas Kerja
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Review Kertas Kerja</h1>
-            <p className="mt-1 text-sm text-white/85">
-              Tinjau kertas kerja yang telah disusun, lalu unduh bila perlu.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-end gap-2.5">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahun Anggaran
-              </label>
-              <Select
-                value={tahun ?? ""}
-                onChange={(e) => setTahun(Number(e.target.value))}
-                disabled={years.length === 0}
-                className="min-w-[120px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-              >
-                {years.length === 0 && <option value="">—</option>}
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    TA {y}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahap Pagu
-              </label>
-              <Select
-                value={tahap ?? ""}
-                onChange={(e) => setTahap(e.target.value)}
-                disabled={tahapList.length === 0}
-                className="min-w-[190px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-              >
-                {tahapList.length === 0 && <option value="">—</option>}
-                {tahapList.map((u) => (
-                  <option key={u.id} value={u.tahap}>
-                    {TAHAP_LABEL[u.tahap as TahapPagu] ?? u.tahap} · {u.status}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Button
-              onClick={onPreview}
-              disabled={!ready || previewBusy}
-              className="border-white/25 bg-white/15 text-white hover:bg-white/25"
-            >
-              {previewBusy ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />} Pratinjau
-            </Button>
-            <Button
-              onClick={download}
-              disabled={!ready}
-              className="bg-white text-[hsl(214_92%_40%)] hover:bg-white/90 disabled:bg-white/60 disabled:text-[hsl(214_30%_45%)]"
-            >
-              <Download className="size-4" /> Unduh Kertas Kerja
-            </Button>
-          </div>
-        </div>
-      </div>
+      <PageHero
+        eyebrow="Kertas Kerja"
+        title="Review Kertas Kerja"
+        description="Tinjau kertas kerja yang telah disusun, lalu unduh bila perlu."
+      >
+        <HeroSelect
+          label="Tahun Anggaran"
+          tone="accent"
+          value={tahun ?? ""}
+          onChange={(e) => setTahun(Number(e.target.value))}
+          disabled={years.length === 0}
+        >
+          {years.length === 0 && <option value="">—</option>}
+          {years.map((y) => (
+            <option key={y} value={y}>
+              TA {y}
+            </option>
+          ))}
+        </HeroSelect>
+        <HeroSelect
+          label="Tahap Pagu"
+          value={tahap ?? ""}
+          onChange={(e) => setTahap(e.target.value)}
+          disabled={tahapList.length === 0}
+        >
+          {tahapList.length === 0 && <option value="">—</option>}
+          {tahapList.map((u) => (
+            <option key={u.id} value={u.tahap}>
+              {TAHAP_LABEL[u.tahap as TahapPagu] ?? u.tahap} · {u.status}
+            </option>
+          ))}
+        </HeroSelect>
+        <Button variant="glass" onClick={onPreview} disabled={!ready || previewBusy}>
+          {previewBusy ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />} Pratinjau
+        </Button>
+        <Button variant="accent" onClick={download} disabled={!ready}>
+          <Download className="size-4" /> Unduh Kertas Kerja
+        </Button>
+      </PageHero>
 
       {noData ? (
         <Card className="p-10 text-center">
@@ -229,13 +202,13 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
         <Card className="overflow-hidden">
           {/* Identitas kertas kerja */}
           {usulan && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
                   <ClipboardCheck className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-bold uppercase">
+                  <div className="truncate text-sm font-bold uppercase text-heading">
                     Kertas Kerja — {usulan.satkerNama}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -244,7 +217,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
                       {usulan.tahun}
                     </span>
                     <Badge
-                      className={`${STATUS_COLOR[usulan.status as Status] ?? "bg-slate-100 text-slate-700"}`}
+                      className={`${STATUS_COLOR[usulan.status as Status] ?? STATUS_COLOR_LAIN}`}
                     >
                       {usulan.status}
                     </Badge>
@@ -254,7 +227,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
               {ready && (
                 <div className="text-right">
                   <div className="text-xs text-muted-foreground">Total Pagu</div>
-                  <div className="text-lg font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                  <div className="text-xl font-bold tabular-nums">
                     {fmtRp(kk.totalJumlah)}
                   </div>
                 </div>
@@ -262,22 +235,22 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
             </div>
           )}
 
-          <div className="max-h-[68vh] overflow-auto">
-            <table className="w-full text-xs">
+          <div className="max-h-[68vh] overflow-auto px-3 pb-3">
+            <table className="data-table text-[13px]">
               <thead>
-                <tr className="border-b border-border bg-muted text-left uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                  <th className="px-3 py-2.5 font-semibold">
+                <tr>
+                  <th className="px-3">
                     Kode / Program / Kegiatan / KRO / RO / Komponen / SubKomp /
                     Detil
                   </th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Volume</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+                  <th className="px-3 text-right">Volume</th>
+                  <th className="px-3 text-right">
                     Harga Satuan
                   </th>
-                  <th className="px-3 py-2.5 text-right font-semibold">
+                  <th className="px-3 text-right">
                     Jumlah Biaya
                   </th>
-                  <th className="px-3 py-2.5 text-center font-semibold">SD</th>
+                  <th className="px-3 text-center">SD</th>
                 </tr>
               </thead>
               <tbody>
@@ -303,11 +276,11 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
               </tbody>
               {kk.rows.length > 0 && (
                 <tfoot>
-                  <tr className="sticky bottom-0 z-10 border-t-2 border-border bg-muted font-bold [&>td]:bg-muted">
+                  <tr>
                     <td className="px-3 py-2.5">JUMLAH</td>
                     <td></td>
                     <td></td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                    <td className="px-3 py-2.5 text-right tabular-nums">
                       {fmtN(kk.totalJumlah)}
                     </td>
                     <td></td>
@@ -335,14 +308,14 @@ function KKRowView({ r }: { r: KKRow }) {
   const isStruct =
     r.level !== "DETAIL" && r.level !== "AKUN" && r.level !== "SUB_KOMPONEN";
   return (
-    <tr className="border-b border-border transition-colors last:border-0 hover:bg-accent/40">
+    <tr>
       <td className="px-3 py-2">
         <div
           className={`${heavy ? "font-bold" : isStruct ? "font-medium" : ""}`}
           style={{ paddingLeft: r.depth * 12 }}
         >
           {r.kode && (
-            <span className="mr-1 font-mono text-muted-foreground">
+            <span className="mr-1 tabular-nums text-muted-foreground">
               {r.kode}
             </span>
           )}
@@ -366,23 +339,15 @@ function KKRowView({ r }: { r: KKRow }) {
           ""
         )}
       </td>
-      <td className="px-3 py-2 text-right font-mono tabular-nums">
+      <td className="px-3 py-2 text-right tabular-nums">
         {r.harga != null && r.harga > 0 ? fmtN(r.harga) : ""}
       </td>
-      <td className="px-3 py-2 text-right font-mono tabular-nums">
+      <td className="px-3 py-2 text-right tabular-nums">
         {r.jumlah ? fmtN(r.jumlah) : ""}
       </td>
       <td className="px-3 py-2 text-center">
         {r.sumber && r.sumber !== "-" ? (
-          <span
-            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-              r.sumber === "BLU"
-                ? "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
-                : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-            }`}
-          >
-            {r.sumber}
-          </span>
+          <SumberChip s={r.sumber} />
         ) : (
           ""
         )}

@@ -17,11 +17,12 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  if (!mounted) return <div className="size-9" />;
+  if (!mounted) return <div className="size-10" />;
   return (
     <Button
       variant="ghost"
       size="icon"
+      className="bg-card"
       aria-label="Ganti tema"
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
     >

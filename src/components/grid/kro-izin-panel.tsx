@@ -36,13 +36,13 @@ export function KroIzinPanel({
   return (
     <div
       aria-live="assertive"
-      className="fixed bottom-4 right-4 z-[60] flex max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto"
+      className="fixed bottom-0 right-0 z-[60] flex max-h-[80vh] w-[min(26rem,100vw)] flex-col gap-3 overflow-y-auto p-4"
     >
       {peminta.map((p) => (
         <div key={p.id} role="alertdialog" aria-label={`Permintaan KRO dari ${p.nama}`}
-          className="rounded-lg border border-amber-400 bg-card p-4 shadow-xl">
+          className="rounded-2xl border border-peach-400 bg-card p-5 shadow-lg shadow-navy-950/15">
           <p className="flex items-start gap-2 text-sm">
-            <UserRoundCheck className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <UserRoundCheck className="mt-0.5 size-4 shrink-0 text-peach-600 dark:text-peach-400" />
             <span><strong>{p.nama}</strong> meminta izin menggunakan KRO yang sedang Anda buka:</span>
           </p>
           <DaftarKro ids={p.kros} label={label} />
@@ -56,7 +56,7 @@ export function KroIzinPanel({
         </div>
       ))}
       {hilang.length > 0 && (
-        <div role="status" className="rounded-lg border border-border bg-card p-4 shadow-xl">
+        <div role="status" className="rounded-2xl border border-border bg-card p-5 shadow-lg shadow-navy-950/15">
           <p className="flex items-start gap-2 text-sm">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>KRO berikut sudah berpindah dan ditutup dari layar Anda:</span>

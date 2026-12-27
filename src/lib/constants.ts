@@ -41,12 +41,15 @@ export const STATUS_NEXT: Record<Status, Status | null> = {
 };
 
 export const STATUS_COLOR: Record<Status, string> = {
-  Draft: 'bg-slate-100 text-slate-700',
-  Diajukan: 'bg-amber-100 text-amber-800',
-  Direview: 'bg-sky-100 text-sky-800',
-  Disetujui: 'bg-emerald-100 text-emerald-800',
-  Final: 'bg-blue-100 text-blue-800',
+  Draft: 'bg-peach-100 text-peach-800 dark:bg-peach-900/50 dark:text-peach-200',
+  Diajukan: 'bg-brand-100 text-brand-800 dark:bg-brand-800/60 dark:text-brand-100',
+  Direview: 'bg-navy-100 text-navy-700 dark:bg-navy-700/50 dark:text-navy-100',
+  Disetujui: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
+  Final: 'bg-emerald-700 text-white',
 };
+
+/** Lencana untuk status yang tidak dikenal. */
+export const STATUS_COLOR_LAIN = 'bg-muted text-muted-foreground';
 
 export const KATEGORI_BELANJA = [
   'Belanja Pegawai', 'Belanja Barang', 'Belanja Modal',
@@ -84,3 +87,12 @@ export function isKodeOperasional(kode: string | null | undefined): boolean {
 export const fmtN = (n: number | null | undefined) =>
   Math.round(Number(n) || 0).toLocaleString('id-ID');
 export const fmtRp = (n: number | null | undefined) => 'Rp ' + fmtN(n);
+/** Rupiah ringkas untuk label grafik: "Rp 61,2 M", "Rp 850 jt". */
+export const fmtRpRingkas = (n: number | null | undefined) => {
+  const v = Number(n) || 0;
+  const [bagi, satuan] =
+    Math.abs(v) >= 1e12 ? [1e12, ' T'] : Math.abs(v) >= 1e9 ? [1e9, ' M'] : Math.abs(v) >= 1e6 ? [1e6, ' jt'] : [1, ''];
+  return 'Rp ' + (v / bagi).toLocaleString('id-ID', { maximumFractionDigits: bagi === 1 ? 0 : 1 }) + satuan;
+};
+/** Persen satu desimal gaya Indonesia: "72,8%". */
+export const fmtPersen = (n: number) => n.toFixed(1).replace('.', ',') + '%';

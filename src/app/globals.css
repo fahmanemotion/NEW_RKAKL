@@ -2,136 +2,138 @@
 @tailwind components;
 @tailwind utilities;
 
-/* SIPPT — palet dominan biru (gaya SAKTI), light & dark. HSL agar mudah ditematik. */
+/* SIRANGGA — latar abu terang, kartu putih bersudut besar, teal sebagai warna
+   utama, oranye sebagai aksen, navy untuk judul. Light & dark. */
 @layer base {
   :root {
-    --background: 208 40% 98%;
-    --foreground: 217 45% 13%;
-    --card: 0 0% 100%;
-    --card-foreground: 217 45% 13%;
-    --primary: 214 92% 42%;          /* ocean blue */
+    --background: 0 0% 94.5%;
+    --foreground: 222 20% 13%;
+    --heading: 221 69% 19%;
+    --card: 0 0% 99.2%;
+    --card-foreground: 222 20% 13%;
+    --primary: 189 47% 34%;          /* teal; kontras 5:1 terhadap putih */
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 38% 96%;
-    --secondary-foreground: 217 40% 22%;
-    --muted: 210 34% 95%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 206 94% 94%;
-    --accent-foreground: 214 88% 33%;
-    --destructive: 0 72% 51%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 221 45% 22%;
+    --muted: 0 0% 94.5%;
+    --muted-foreground: 218 6% 40%;
+    --accent: 189 32% 90%;
+    --accent-foreground: 189 52% 22%;
+    --destructive: 0 70% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 27% 90%;
-    --input: 214 27% 87%;
-    --ring: 205 92% 50%;
-    --sidebar: 217 52% 15%;          /* navy laut */
-    --sidebar-foreground: 208 28% 86%;
-    --sidebar-accent: 199 90% 50%;   /* aksen azure-teal */
-    --radius: 0.625rem;
+    --border: 210 6% 88%;
+    --input: 195 9% 79%;
+    --ring: 189 47% 40%;
+    --radius: 0.875rem;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555b63' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --chevron-putih: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --chevron-navy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f2452' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   .dark {
-    --background: 220 45% 8%;
-    --foreground: 210 30% 92%;
-    --card: 219 42% 11%;
-    --card-foreground: 210 30% 92%;
-    --primary: 205 90% 56%;
-    --primary-foreground: 220 47% 9%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 30% 90%;
-    --muted: 217 33% 16%;
-    --muted-foreground: 215 20% 66%;
-    --accent: 215 40% 21%;
-    --accent-foreground: 205 90% 80%;
-    --destructive: 0 63% 46%;
+    --background: 215 34% 8%;
+    --foreground: 210 24% 92%;
+    --heading: 210 40% 96%;
+    --card: 215 28% 12%;
+    --card-foreground: 210 24% 92%;
+    --primary: 188 44% 52%;
+    --primary-foreground: 216 50% 9%;
+    --secondary: 215 22% 18%;
+    --secondary-foreground: 210 24% 90%;
+    --muted: 215 23% 17%;
+    --muted-foreground: 213 14% 68%;
+    --accent: 190 30% 20%;
+    --accent-foreground: 188 48% 82%;
+    --destructive: 0 62% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 33% 20%;
-    --input: 217 33% 23%;
-    --ring: 205 90% 56%;
-    --sidebar: 221 47% 9%;
-    --sidebar-foreground: 208 28% 82%;
-    --sidebar-accent: 199 90% 52%;
+    --border: 215 18% 21%;
+    --input: 215 17% 29%;
+    --ring: 188 44% 52%;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a5b0bd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   * { @apply border-border; }
-  body {
-    @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(1100px 560px at 100% -8%, hsl(var(--primary) / 0.05), transparent 60%),
-      radial-gradient(820px 480px at -8% 108%, hsl(199 90% 50% / 0.045), transparent 55%);
-    background-attachment: fixed;
-  }
+  body { @apply bg-background font-sans text-foreground; }
+  h1, h2, h3 { @apply text-heading; }
 }
 
-/* SAKTI tree-grid */
 @layer components {
-  .saktigrid { @apply w-full border-collapse text-xs; }
-  .saktigrid thead th {
-    @apply sticky top-0 z-10 bg-primary text-primary-foreground px-2 py-2 text-center font-semibold;
+  /* Kartu: tanpa garis di mode terang, bayangan hampir tak terlihat. */
+  .card-elevated { box-shadow: 0 1px 2px hsl(221 45% 20% / 0.03), 0 10px 30px -22px hsl(221 45% 20% / 0.18); }
+
+  /* Kartu utama bergradien teal → navy dengan lingkaran dekoratif. */
+  .hero-surface {
+    @apply relative isolate overflow-hidden text-white;
+    background-image: linear-gradient(135deg, #2b6d7a 0%, #256272 34%, #1a4a69 66%, #0f2452 100%);
   }
-  .saktigrid td { @apply border-b border-border px-2 py-[5px] align-middle; }
+  .hero-surface::before,
+  .hero-surface::after {
+    content: '';
+    @apply pointer-events-none absolute -z-10 rounded-full;
+  }
+  .hero-surface::before { width: 19rem; height: 19rem; right: -5rem; top: 3rem; border: 16px solid rgb(255 255 255 / 0.10); }
+  .hero-surface::after { width: 22rem; height: 22rem; left: -9rem; top: -14rem; background: rgb(255 255 255 / 0.05); }
+  .hero-surface h1, .hero-surface h2 { @apply text-white; }
+
+  /* Panel kaca di atas hero. */
+  .hero-glass { @apply rounded-xl border border-white/60 bg-white/10; }
+
+  /* Kolom grafik berarsir (tahap yang tidak sedang dipilih). */
+  .kolom-arsir {
+    background-image: repeating-linear-gradient(45deg, #38808d 0 9px, #bcd5d9 9px 13px);
+  }
+  .dark .kolom-arsir { background-image: repeating-linear-gradient(45deg, #38808d 0 9px, #1b3e46 9px 13px); }
+
+  /* Panah pada <select> bawaan. */
+  .select-chevron {
+    appearance: none;
+    padding-right: 2.25rem !important;
+    background-image: var(--chevron);
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 1rem;
+  }
+  .select-chevron.chevron-putih { background-image: var(--chevron-putih); }
+  .select-chevron.chevron-navy { background-image: var(--chevron-navy); }
+
+  /* Tabel data: kepala huruf kapital abu tanpa blok warna, baris selang-seling
+     membulat, tanpa garis. */
+  .data-table { @apply w-full border-separate border-spacing-0; }
+  /* :where() → kelas utilitas seperti `text-right` di <th> tetap menang. */
+  .data-table :where(thead th) {
+    @apply sticky top-0 z-10 bg-card py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+  }
+  .data-table tbody td { @apply transition-colors; }
+  .data-table.zebra tbody tr:nth-child(even) > td { @apply bg-muted/70; }
+  .data-table tbody tr:hover > td { @apply bg-accent/60; }
+  .data-table td:first-child { @apply rounded-l-lg; }
+  .data-table td:last-child { @apply rounded-r-lg; }
+  /* -0.75rem = menutup padding bawah pembungkus, agar baris di belakangnya tak mengintip. */
+  .data-table tfoot td { @apply sticky -bottom-3 z-10 bg-muted font-bold; }
+
+  /* Grid kertas kerja (editor): padat seperti SAKTI. */
+  .saktigrid { @apply w-full border-collapse text-[12.5px]; }
+  .saktigrid thead th {
+    @apply sticky top-0 z-10 bg-primary px-2 py-2.5 text-center text-[11px] font-semibold tracking-wider text-primary-foreground dark:bg-brand-800 dark:text-brand-100;
+  }
+  .saktigrid td { @apply border-b border-border/70 px-2 py-[5px] align-middle; }
   .saktigrid td.num { @apply text-right tabular-nums; }
   .saktigrid td.ctr { @apply text-center; }
-  .saktigrid tr.row-program td { @apply bg-amber-50 dark:bg-amber-950/30 font-bold; }
+  .saktigrid .code-cell { @apply whitespace-nowrap bg-muted/70 text-center tabular-nums; }
+  .saktigrid tr.row-program td { @apply bg-peach-100/70 font-bold dark:bg-peach-900/30; }
+  .saktigrid tr.row-kegiatan td { @apply bg-peach-50 dark:bg-peach-950/40; }
+  .saktigrid tr.row-program td.ur, .saktigrid tr.row-program td.code-cell,
+  .saktigrid tr.row-kegiatan td.ur, .saktigrid tr.row-kegiatan td.code-cell { @apply underline underline-offset-2; }
   .saktigrid tr.row-kro td, .saktigrid tr.row-ro td { @apply italic; }
   .saktigrid tr.row-komponen td.ur { @apply font-bold; }
-  .saktigrid tr.row-akun td.ur { @apply underline; }
+  .saktigrid tr.row-akun td.ur { @apply underline underline-offset-2; }
   .saktigrid tr.row-info td { @apply text-muted-foreground; }
-  .saktigrid tr.is-selected td { @apply bg-primary text-primary-foreground !important; }
   .saktigrid tr.selectable { @apply cursor-pointer; }
   .saktigrid tr.selectable:hover td { @apply bg-accent; }
-  .code-cell { @apply font-mono bg-muted/60 text-center whitespace-nowrap; }
+  .saktigrid tr.is-selected td { @apply bg-primary text-primary-foreground dark:bg-brand-600 dark:text-white !important; }
 }
 
-/* Baris Program/Kegiatan dari header */
-.saktigrid tr.row-program td { @apply bg-amber-50 dark:bg-amber-950/30 font-bold; }
-.saktigrid tr.row-program td.ur, .saktigrid tr.row-program td.code-cell { @apply underline; }
-.saktigrid tr.row-kegiatan td.ur, .saktigrid tr.row-kegiatan td.code-cell { @apply underline; }
-
-/* ── Sentuhan modern: sidebar, nav aktif, kartu, scrollbar ───────── */
-@layer components {
-  /* Sidebar bergradien navy dengan kedalaman halus (light & dark) */
-  .app-sidebar {
-    background-color: hsl(var(--sidebar));
-    background-image:
-      radial-gradient(130% 55% at 0% 0%, hsl(190 95% 52% / 0.22), transparent 58%),
-      radial-gradient(120% 52% at 100% 100%, hsl(255 88% 62% / 0.22), transparent 60%),
-      radial-gradient(90% 42% at 100% 0%, hsl(214 92% 56% / 0.14), transparent 62%),
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, hsl(var(--sidebar)) 100%, white 6%) 0%,
-        hsl(var(--sidebar)) 42%,
-        color-mix(in srgb, hsl(var(--sidebar)) 100%, black 24%) 100%
-      );
-    box-shadow: inset -1px 0 0 hsl(0 0% 100% / 0.05);
-  }
-  /* Item nav aktif: pil gradasi teal→indigo + pita aksen kiri + kilau + teks putih */
-  .nav-active {
-    background-image: linear-gradient(
-      90deg,
-      hsl(var(--sidebar-accent) / 0.32),
-      hsl(255 88% 64% / 0.16)
-    );
-    color: #fff;
-    box-shadow:
-      inset 3px 0 0 hsl(var(--sidebar-accent)),
-      0 6px 18px -8px hsl(var(--sidebar-accent) / 0.55);
-  }
-  /* Kartu sedikit lebih berdimensi */
-  .card-elevated {
-    box-shadow:
-      0 1px 2px hsl(217 45% 13% / 0.04),
-      0 4px 16px -8px hsl(217 45% 13% / 0.10);
-  }
-}
-
-/* Scrollbar modern, tipis */
+/* Scrollbar tipis */
 * { scrollbar-width: thin; scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.32);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
-  background-clip: content-box;
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

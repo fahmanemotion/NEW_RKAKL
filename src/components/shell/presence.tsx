@@ -202,50 +202,69 @@ export function usePresenceUsers() {
   return React.useContext(UsersCtx);
 }
 
-/** Panel sidebar: daftar pengguna LAIN yang sedang mengakses + KRO mereka. */
-export function PresencePanel() {
+/** Panel sidebar: daftar pengguna LAIN yang sedang mengakses + KRO mereka.
+ *  `ringkas` (sidebar dilipat, layar besar) → cukup titik + jumlah pengguna. */
+export function PresencePanel({ ringkas = false }: { ringkas?: boolean }) {
   const { users, active } = usePresenceUsers();
   if (!active) return null;
   const others = users.filter((u) => !u.self);
+  const titik = (
+    <span className="relative flex size-2">
+      <span className="absolute inline-flex size-2 animate-ping rounded-full bg-emerald-500/60" />
+      <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+    </span>
+  );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col border-t border-white/10">
-      <div className="flex items-center gap-2 px-4 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-wide text-sidebar-foreground/60">
-        <span className="relative flex size-2">
-          <span className="absolute inline-flex size-2 animate-ping rounded-full bg-emerald-400/70" />
-          <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
-        </span>
-        Sedang mengakses
-      </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
-        {others.length === 0 ? (
-          <p className="px-1 text-xs text-sidebar-foreground/45">
-            Belum ada pengguna lain yang mengakses.
-          </p>
-        ) : (
-          others.map((u) => (
-            <div key={u.userId} className="rounded-lg border border-white/10 bg-white/5 p-2.5">
-              <div className="text-sm font-semibold text-white">
-                <span className="block truncate">{u.name}</span>
+    <>
+      {ringkas && (
+        <div
+          className="mx-auto mt-1 hidden items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 text-xs font-semibold tabular-nums lg:flex"
+          title={
+            others.length
+              ? `Sedang mengakses: ${others.map((u) => u.name).join(', ')}`
+              : 'Belum ada pengguna lain yang mengakses'
+          }
+        >
+          {titik}
+          {others.length}
+        </div>
+      )}
+      <div
+        className={`mx-3 min-h-[130px] flex-1 flex-col border-t border-border pt-3 ${ringkas ? 'flex lg:hidden' : 'flex'}`}
+      >
+        <div className="flex items-center gap-2 px-3 pb-2 text-xs font-medium text-heading">
+          {titik}
+          Sedang mengakses
+        </div>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-3">
+          {others.length === 0 ? (
+            <p className="px-3 text-xs text-muted-foreground">
+              Belum ada pengguna lain yang mengakses.
+            </p>
+          ) : (
+            others.map((u) => (
+              <div key={u.userId} className="rounded-xl bg-muted px-3 py-2.5">
+                <div className="truncate text-sm font-semibold">{u.name}</div>
+                {u.kros.length === 0 ? (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {u.inPenganggaran ? 'belum memilih KRO' : 'di modul lain'}
+                  </p>
+                ) : (
+                  <ol className="mt-1 space-y-0.5">
+                    {u.kros.map((k, i) => (
+                      <li key={`${k.id}-${i}`} className="flex gap-1.5 text-[11px] text-muted-foreground">
+                        <span>{i + 1}.</span>
+                        <span className="truncate tabular-nums text-foreground/80" title={k.uraian || k.kode}>{k.kode}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
-              {u.kros.length === 0 ? (
-                <p className="mt-1 text-[11px] italic text-sidebar-foreground/45">
-                  {u.inPenganggaran ? 'belum memilih KRO' : 'di modul lain'}
-                </p>
-              ) : (
-                <ol className="mt-1 space-y-0.5">
-                  {u.kros.map((k, i) => (
-                    <li key={`${k.id}-${i}`} className="flex gap-1.5 text-[11px] text-sidebar-foreground/75">
-                      <span className="text-sidebar-foreground/40">{i + 1}.</span>
-                      <span className="truncate font-mono" title={k.uraian || k.kode}>{k.kode}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          ))
-        )}
+            ))
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

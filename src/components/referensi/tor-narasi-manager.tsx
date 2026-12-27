@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
-import { Search, Loader2, Plus, Pencil, Trash2, Inbox, AlertTriangle, Save, FileText } from "lucide-react";
-import { Button, Input, Card } from "@/components/ui";
+import { Loader2, Plus, Pencil, Trash2, Inbox, AlertTriangle, Save, FileText } from "lucide-react";
+import { Button, Input, Card, SearchInput } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import { ComboBox } from "@/components/ui/combobox";
 import { TorIsiFields } from "@/components/tor/tor-isi-fields";
@@ -86,14 +86,14 @@ export function TorNarasiManager() {
 
   return (
     <div className="space-y-4">
-      <Card className="p-4">
+      <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
               <FileText className="size-4" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Pustaka Narasi TOR</h2>
+              <h2 className="text-base font-semibold">Pustaka Narasi TOR</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Narasi TOR yang dapat <strong>dipakai ulang lintas tahun</strong>, disimpan per{" "}
                 <strong>nama komponen</strong>. Saat menyusun TOR di modul Laporan, komponen dengan nama
@@ -111,30 +111,27 @@ export function TorNarasiManager() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[240px] flex-1">
-          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={q}
+        <SearchInput
+              className="min-w-[240px] flex-1"
+              value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cari komponen / isi narasi…"
-            className="pl-8"
-          />
-        </div>
+            />
         <Button variant="outline" onClick={() => setEdit({ mode: "add" })}>
           <Plus className="size-4" /> Tambah Manual
         </Button>
       </div>
 
-      <div className="overflow-auto rounded-xl border border-border">
-        <table className="w-full text-xs">
+      <div className="overflow-auto rounded-2xl bg-card card-elevated px-3 pb-3">
+        <table className="data-table zebra text-xs">
           <thead>
-            <tr className="border-b border-border bg-muted text-left text-muted-foreground">
-              <th className="px-3 py-2.5 font-semibold">Komponen</th>
-              <th className="px-3 py-2.5 font-semibold">Bagian Terisi</th>
-              <th className="px-3 py-2.5 font-semibold">Sumber Dana</th>
-              <th className="px-3 py-2.5 font-semibold">Tahapan</th>
-              <th className="px-3 py-2.5 font-semibold">Diperbarui</th>
-              <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
+            <tr>
+              <th className="px-3">Komponen</th>
+              <th className="px-3">Bagian Terisi</th>
+              <th className="px-3">Sumber Dana</th>
+              <th className="px-3">Tahapan</th>
+              <th className="px-3">Diperbarui</th>
+              <th className="px-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -170,7 +167,7 @@ export function TorNarasiManager() {
                           n === 0
                             ? "text-muted-foreground"
                             : n < TOR_SECTIONS.length
-                              ? "text-amber-600"
+                              ? "text-peach-600"
                               : "text-emerald-600"
                         }
                       >
@@ -183,14 +180,14 @@ export function TorNarasiManager() {
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
                         <button
-                          className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                           onClick={() => setEdit({ mode: "edit", row: r })}
                           title="Edit narasi"
                         >
                           <Pencil className="size-4" />
                         </button>
                         <button
-                          className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => onDelete(r)}
                           title="Hapus"
                         >

@@ -116,7 +116,7 @@ export function TorIsiFields({
               <span className="text-sm font-semibold">
                 {s.no}. {s.title}
               </span>
-              <span className={`text-xs ${kurang ? "text-amber-600" : "text-muted-foreground"}`}>
+              <span className={`text-xs ${kurang ? "text-peach-600" : "text-muted-foreground"}`}>
                 {n} kata · target {w.min}–{w.max} (± {s.pages} hlm)
               </span>
             </div>
@@ -139,14 +139,14 @@ export function TorIsiFields({
               ref={(el) => {
                 taRef.current[s.id] = el;
               }}
-              className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              className="min-h-24 w-full rounded-lg border bg-background px-3 py-2 text-sm"
               placeholder={`Tulis ${s.title.toLowerCase()}…`}
               value={isi.narasi[s.id] ?? ""}
               onChange={(e) => setNarasi(s.id, e.target.value)}
               onKeyDown={(e) => onKeyDownNarasi(s.id, e)}
             />
             {s.verifyRequired && (
-              <p className="mt-1 text-xs text-amber-600">
+              <p className="mt-1 text-xs text-peach-600">
                 Perlu diverifikasi manusia (mis. nomor/tahun peraturan).
               </p>
             )}

@@ -119,7 +119,7 @@ export function TorPreviewModal({
         </div>
       }
     >
-      <div className="relative max-h-[72vh] min-h-[40vh] overflow-auto rounded-md bg-neutral-200/60 p-4 dark:bg-neutral-800">
+      <div className="relative max-h-[72vh] min-h-[40vh] overflow-auto rounded-lg bg-neutral-200/60 p-4 dark:bg-neutral-800">
         {loading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-background/60 text-sm text-muted-foreground">
             <Loader2 className="size-5 animate-spin" /> Menyiapkan pratinjau…

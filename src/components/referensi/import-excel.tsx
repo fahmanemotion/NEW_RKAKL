@@ -107,14 +107,14 @@ export function ImportExcel({ open, def, onClose, onDone }: Props) {
               <Upload className="size-6" />
             </span>
             <p className="mb-3 text-sm text-muted-foreground">Pilih file Excel (.xlsx / .xls) atau CSV</p>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
               <Upload className="size-4" /> Pilih File
               <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} />
             </label>
           </div>
           <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs">
             <p className="font-medium">Urutan kolom yang diharapkan (baris pertama boleh header, akan dilewati):</p>
-            <p className="mt-1 font-mono text-muted-foreground">{expected}</p>
+            <p className="mt-1 tabular-nums text-muted-foreground">{expected}</p>
             {def.parent && <p className="mt-1 text-muted-foreground">Kolom pertama = <strong>kode {def.parent.label}</strong> (induk) yang harus sudah ada di master.</p>}
           </div>
           {err && <p className="text-sm text-destructive">{err}</p>}
@@ -134,12 +134,12 @@ export function ImportExcel({ open, def, onClose, onDone }: Props) {
               </label>
             )}
             <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-4" /> {validCount} valid</span>
-            {invalidCount > 0 && <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><AlertTriangle className="size-4" /> {invalidCount} dilewati</span>}
+            {invalidCount > 0 && <span className="inline-flex items-center gap-1 text-peach-600 dark:text-peach-400"><AlertTriangle className="size-4" /> {invalidCount} dilewati</span>}
           </div>
           <div className="max-h-[46vh] overflow-auto rounded-lg border border-border">
-            <table className="w-full text-xs">
+            <table className="data-table zebra text-xs">
               <thead>
-                <tr className="border-b border-border bg-muted text-left text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
+                <tr>
                   <th className="px-2 py-1.5 font-semibold">#</th>
                   {def.parent && <th className="px-2 py-1.5 font-semibold">Induk ({def.parent.label})</th>}
                   <th className="px-2 py-1.5 font-semibold">Kode</th>
@@ -150,13 +150,13 @@ export function ImportExcel({ open, def, onClose, onDone }: Props) {
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={i} className={cn('border-t border-border', !r.valid && 'bg-amber-50 dark:bg-amber-950/20')}>
+                  <tr key={i} className={cn('border-t border-border', !r.valid && 'bg-peach-50 dark:bg-peach-950/20')}>
                     <td className="px-2 py-1 text-muted-foreground">{i + 1}</td>
-                    {def.parent && <td className="px-2 py-1 font-mono">{r.parentCode}</td>}
-                    <td className="px-2 py-1 font-mono">{r.values[def.kodeCol]}</td>
+                    {def.parent && <td className="px-2 py-1 tabular-nums">{r.parentCode}</td>}
+                    <td className="px-2 py-1 tabular-nums">{r.values[def.kodeCol]}</td>
                     <td className="px-2 py-1">{r.values[def.namaCol]}</td>
                     {def.extraFields?.map((f) => <td key={f.key} className="px-2 py-1">{r.values[f.key]}</td>)}
-                    <td className="px-2 py-1">{r.valid ? <span className="text-emerald-600 dark:text-emerald-400">OK</span> : <span className="text-amber-600 dark:text-amber-400">{r.error}</span>}</td>
+                    <td className="px-2 py-1">{r.valid ? <span className="text-emerald-600 dark:text-emerald-400">OK</span> : <span className="text-peach-600 dark:text-peach-400">{r.error}</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -176,7 +176,7 @@ export function ImportExcel({ open, def, onClose, onDone }: Props) {
           <ul className="text-sm">
             <li><strong>{result.inserted}</strong> baris ditambahkan (duplikat diabaikan otomatis).</li>
             {result.skipped > 0 && <li>{result.skipped} baris dilewati (tidak valid).</li>}
-            {result.failed > 0 && <li className="text-amber-600 dark:text-amber-400">{result.failed} baris gagal.</li>}
+            {result.failed > 0 && <li className="text-peach-600 dark:text-peach-400">{result.failed} baris gagal.</li>}
           </ul>
           {result.errors.length > 0 && (
             <div className="max-h-40 overflow-auto rounded-lg border border-border bg-muted/50 p-2 text-xs text-muted-foreground">

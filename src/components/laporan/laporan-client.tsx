@@ -15,11 +15,13 @@ import {
   ListTree,
   FolderTree,
 } from "lucide-react";
-import { Card, Select, Button, Badge } from "@/components/ui";
+import { Card, Button, Badge, CardHeader } from "@/components/ui";
+import { ShareBar } from "@/components/dashboard/ringkasan";
+import { PageHero, HeroSelect } from "@/components/ui/page-hero";
 import { createClient } from "@/lib/supabase";
 import { fetchAllStruktur } from "@/lib/fetch-struktur";
-import { fmtN, fmtRp } from "@/lib/constants";
-import { STATUS_COLOR, type Status } from "@/lib/constants";
+import { fmtN, fmtPersen, fmtRp } from "@/lib/constants";
+import { STATUS_COLOR, STATUS_COLOR_LAIN, type Status } from "@/lib/constants";
 import { TAHAP_LABEL, TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
 import type { UsulanStruktur } from "@/types/database";
 import { buildKertasKerja } from "@/lib/kertas-kerja";
@@ -189,61 +191,41 @@ export function LaporanClient({
   const ready = !!usulan && kk.rows.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header hero ─────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border card-elevated bg-gradient-to-br from-[hsl(214_92%_46%)] via-[hsl(206_92%_40%)] to-[hsl(217_56%_24%)] text-white">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-sky-300/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-              Rekapitulasi Anggaran
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Laporan</h1>
-            <p className="mt-1 text-sm text-white/85">
-              Rekapitulasi anggaran — tinjau, cetak, atau unduh ke Excel.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-end gap-2.5">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahun Anggaran
-              </label>
-              <Select
-                value={tahun ?? ""}
-                onChange={(e) => setTahun(Number(e.target.value))}
-                disabled={years.length === 0}
-                className="min-w-[120px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-              >
-                {years.length === 0 && <option value="">—</option>}
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    TA {y}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tahap Pagu
-              </label>
-              <Select
-                value={tahap ?? ""}
-                onChange={(e) => setTahap(e.target.value)}
-                disabled={tahapList.length === 0}
-                className="min-w-[190px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-              >
-                {tahapList.length === 0 && <option value="">—</option>}
-                {tahapList.map((u) => (
-                  <option key={u.id} value={u.tahap}>
-                    {TAHAP_LABEL[u.tahap as TahapPagu] ?? u.tahap} · {u.status}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHero
+        eyebrow="Rekapitulasi Anggaran"
+        title="Laporan"
+        description="Rekapitulasi anggaran — tinjau, cetak, atau unduh ke Excel."
+      >
+        <HeroSelect
+          label="Tahun Anggaran"
+          tone="accent"
+          value={tahun ?? ""}
+          onChange={(e) => setTahun(Number(e.target.value))}
+          disabled={years.length === 0}
+        >
+          {years.length === 0 && <option value="">—</option>}
+          {years.map((y) => (
+            <option key={y} value={y}>
+              TA {y}
+            </option>
+          ))}
+        </HeroSelect>
+        <HeroSelect
+          label="Tahap Pagu"
+          value={tahap ?? ""}
+          onChange={(e) => setTahap(e.target.value)}
+          disabled={tahapList.length === 0}
+        >
+          {tahapList.length === 0 && <option value="">—</option>}
+          {tahapList.map((u) => (
+            <option key={u.id} value={u.tahap}>
+              {TAHAP_LABEL[u.tahap as TahapPagu] ?? u.tahap} · {u.status}
+            </option>
+          ))}
+        </HeroSelect>
+      </PageHero>
 
       {noData ? (
         <Card className="p-10 text-center">
@@ -265,20 +247,20 @@ export function LaporanClient({
         <>
           {/* ── Kartu identitas + total + aksi ekspor ─────────────────── */}
           {usulan && (
-            <Card className="p-5">
+            <Card className="p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
                     <Wallet className="size-5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold uppercase">
+                    <div className="truncate text-sm font-bold uppercase text-heading">
                       {usulan.satkerNama}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span>{tahapLabel} · T.A. {usulan.tahun}</span>
                       <Badge
-                        className={`${STATUS_COLOR[usulan.status as Status] ?? "bg-slate-100 text-slate-700"}`}
+                        className={`${STATUS_COLOR[usulan.status as Status] ?? STATUS_COLOR_LAIN}`}
                       >
                         {usulan.status}
                       </Badge>
@@ -298,7 +280,7 @@ export function LaporanClient({
               <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
                 <div>
                   <div className="text-xs text-muted-foreground">Total Pagu Usulan</div>
-                  <div className="mt-0.5 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                  <div className="mt-0.5 text-3xl font-bold tabular-nums">
                     {fmtRp(kk.totalJumlah)}
                   </div>
                 </div>
@@ -319,48 +301,43 @@ export function LaporanClient({
 
           {/* ── Rekap ringkas (bar share) ─────────────────────────────── */}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <RekapTable title="Per Sumber Dana" items={sumber} total={kk.totalJumlah} icon={Coins} palette={PALETTES.blue} />
-            <RekapTable title="Per Kategori" items={kategori} total={kk.totalJumlah} icon={Tags} palette={PALETTES.teal} />
-            <RekapTable title="Per Jenis Belanja" items={jenis} total={kk.totalJumlah} icon={Layers} palette={PALETTES.violet} />
+            <RekapTable title="Per Sumber Dana" items={sumber} total={kk.totalJumlah} icon={Coins} />
+            <RekapTable title="Per Kategori" items={kategori} total={kk.totalJumlah} icon={Tags} />
+            <RekapTable title="Per Jenis Belanja" items={jenis} total={kk.totalJumlah} icon={Layers} />
           </div>
 
           {/* ── Rekap per Akun (BAS) ──────────────────────────────────── */}
-          <Card className="overflow-hidden border-t-4 border-t-sky-400 bg-sky-50/50 dark:border-t-sky-500 dark:bg-sky-950/20">
-            <div className="flex items-center gap-2 border-b border-sky-200/70 px-4 py-3 dark:border-sky-900">
-              <span className="grid size-7 place-items-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
-                <ListTree className="size-4" />
-              </span>
-              <h2 className="text-sm font-semibold">Rekap per Akun (BAS)</h2>
-            </div>
-            <div className="max-h-[60vh] overflow-auto">
-              <table className="w-full text-sm">
+          <Card className="overflow-hidden">
+            <CardHeader icon={<ListTree />} title="Rekap per Akun (BAS)" />
+            <div className="max-h-[60vh] overflow-auto px-3 pb-3">
+              <table className="data-table zebra text-sm">
                 <thead>
-                  <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                    <th className="px-3 py-2.5 font-semibold">Kode</th>
-                    <th className="px-3 py-2.5 font-semibold">Uraian</th>
-                    <th className="px-3 py-2.5 font-semibold">Jenis</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Pagu</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">%</th>
+                  <tr>
+                    <th className="px-3">Kode</th>
+                    <th className="px-3">Uraian</th>
+                    <th className="px-3">Jenis</th>
+                    <th className="px-3 text-right">Pagu</th>
+                    <th className="px-3 text-right">%</th>
                   </tr>
                 </thead>
                 <tbody>
                   {akun.map((a) => (
                     <tr
                       key={a.kode}
-                      className="border-b border-border transition-colors last:border-0 hover:bg-accent/40"
+                     
                     >
-                      <td className="px-3 py-2 font-mono text-xs">{a.kode}</td>
+                      <td className="px-3 py-2 tabular-nums text-xs">{a.kode}</td>
                       <td className="px-3 py-2">{a.uraian}</td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{a.jenis}</td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">{fmtN(a.value)}</td>
-                      <td className="px-3 py-2 text-right text-xs text-muted-foreground tabular-nums">{a.pct.toFixed(1)}%</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{fmtN(a.value)}</td>
+                      <td className="px-3 py-2 text-right text-xs text-muted-foreground tabular-nums">{fmtPersen(a.pct)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="sticky bottom-0 z-10 border-t-2 border-border bg-muted font-bold [&>td]:bg-muted">
+                  <tr>
                     <td className="px-3 py-2.5" colSpan={3}>Total</td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{fmtN(kk.totalJumlah)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{fmtN(kk.totalJumlah)}</td>
                     <td className="px-3 py-2.5 text-right text-xs tabular-nums">100%</td>
                   </tr>
                 </tfoot>
@@ -369,31 +346,24 @@ export function LaporanClient({
           </Card>
 
           {/* ── Ringkasan struktur ────────────────────────────────────── */}
-          <Card className="overflow-hidden border-t-4 border-t-emerald-400 bg-emerald-50/50 dark:border-t-emerald-500 dark:bg-emerald-950/20">
-            <div className="flex items-center gap-2 border-b border-emerald-200/70 px-4 py-3 dark:border-emerald-900">
-              <span className="grid size-7 place-items-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
-                <FolderTree className="size-4" />
-              </span>
-              <h2 className="text-sm font-semibold">
-                Ringkasan Struktur (Program → Kegiatan → KRO → RO)
-              </h2>
-            </div>
-            <div className="max-h-[60vh] overflow-auto">
-              <table className="w-full text-sm">
+          <Card className="overflow-hidden">
+            <CardHeader icon={<FolderTree />} title="Ringkasan Struktur (Program → Kegiatan → KRO → RO)" />
+            <div className="max-h-[60vh] overflow-auto px-3 pb-3">
+              <table className="data-table zebra text-sm">
                 <thead>
-                  <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                    <th className="px-3 py-2.5 font-semibold">Kode</th>
-                    <th className="px-3 py-2.5 font-semibold">Uraian</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Pagu</th>
+                  <tr>
+                    <th className="px-3">Kode</th>
+                    <th className="px-3">Uraian</th>
+                    <th className="px-3 text-right">Pagu</th>
                   </tr>
                 </thead>
                 <tbody>
                   {struktur.map((r, i) => (
                     <tr
                       key={i}
-                      className="border-b border-border transition-colors last:border-0 hover:bg-accent/40"
+                     
                     >
-                      <td className="px-3 py-2 font-mono text-xs">{r.kode}</td>
+                      <td className="px-3 py-2 tabular-nums text-xs">{r.kode}</td>
                       <td className="px-3 py-2">
                         <span
                           style={{ paddingLeft: r.depth * 12 }}
@@ -406,7 +376,7 @@ export function LaporanClient({
                           {r.uraian}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">{fmtN(r.jumlah)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{fmtN(r.jumlah)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -430,58 +400,39 @@ export function LaporanClient({
 
 /* ── Rekap ringkas dengan bar share ──────────────────────────────────────── */
 
-type Palette = { chipBg: string; chipFg: string; fill: string };
-const PALETTES: Record<string, Palette> = {
-  blue: { chipBg: "bg-blue-100 dark:bg-blue-900/40", chipFg: "text-blue-600 dark:text-blue-300", fill: "bg-blue-500" },
-  teal: { chipBg: "bg-teal-100 dark:bg-teal-900/40", chipFg: "text-teal-600 dark:text-teal-300", fill: "bg-teal-500" },
-  violet: { chipBg: "bg-violet-100 dark:bg-violet-900/40", chipFg: "text-violet-600 dark:text-violet-300", fill: "bg-violet-500" },
-};
-
 function RekapTable({
   title,
   items,
   total,
   icon: Icon,
-  palette,
 }: {
   title: string;
   items: RekapItem[];
   total: number;
   icon: React.ComponentType<{ className?: string }>;
-  palette: Palette;
 }) {
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <span className={`grid size-7 place-items-center rounded-lg ${palette.chipBg} ${palette.chipFg}`}>
-          <Icon className="size-4" />
-        </span>
-        <h3 className="text-sm font-semibold">{title}</h3>
-      </div>
-      <div className="divide-y divide-border">
+    <Card className="flex flex-col overflow-hidden">
+      <CardHeader icon={<Icon />} title={title} />
+      <div className="flex-1 space-y-3.5 px-5 pb-5">
         {items.map((it) => (
-          <div key={it.label} className="px-4 py-2.5">
+          <div key={it.label}>
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="truncate">{it.label}</span>
-              <span className="shrink-0 font-mono tabular-nums">{fmtN(it.value)}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{fmtN(it.value)}</span>
             </div>
             <div className="mt-1.5 flex items-center gap-2">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={`h-full rounded-full ${palette.fill} transition-[width] duration-500`}
-                  style={{ width: `${Math.min(it.pct, 100)}%` }}
-                />
-              </div>
+              <ShareBar value={it.pct} />
               <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                {it.pct.toFixed(1)}%
+                {fmtPersen(it.pct)}
               </span>
             </div>
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between border-t border-border bg-muted/40 px-4 py-2.5 text-sm font-bold">
+      <div className="flex items-center justify-between bg-muted px-5 py-3 text-sm font-bold">
         <span>Total</span>
-        <span className="font-mono tabular-nums">{fmtN(total)}</span>
+        <span className="tabular-nums">{fmtN(total)}</span>
       </div>
     </Card>
   );

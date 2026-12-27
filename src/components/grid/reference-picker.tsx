@@ -94,8 +94,8 @@ export function ReferencePicker({ open, title, query, extraHead, okGreen, onPick
         <Button onClick={() => { setTerm(q); setPage(1); }}>Cari</Button>
       </div>
 
-      <div className="max-h-[46vh] overflow-auto rounded-md border border-border">
-        <table className="w-full text-sm">
+      <div className="max-h-[46vh] overflow-auto rounded-lg border border-border">
+        <table className="data-table zebra text-sm">
           <thead className="sticky top-0 bg-muted text-xs">
             <tr>
               <th className="w-56 px-3 py-2 text-left font-semibold">Kode</th>
@@ -117,7 +117,7 @@ export function ReferencePicker({ open, title, query, extraHead, okGreen, onPick
                 onDoubleClick={() => onPick(r)}
                 className={cn('cursor-pointer border-t border-border hover:bg-accent', sel?.id === r.id && 'bg-primary/15 font-medium')}
               >
-                <td className="px-3 py-1.5 font-mono">{r.kode}</td>
+                <td className="px-3 py-1.5 tabular-nums">{r.kode}</td>
                 <td className="px-3 py-1.5">{r.nama}</td>
                 {extraHead && <td className="px-3 py-1.5">{r.extra}</td>}
               </tr>
@@ -140,7 +140,7 @@ export function ReferencePicker({ open, title, query, extraHead, okGreen, onPick
 function PagerBtn({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className="h-8 min-w-8 rounded-md border border-border bg-card px-2 font-semibold text-primary disabled:opacity-40"
+      className="h-8 min-w-8 rounded-lg border border-border bg-card px-2 font-semibold text-primary disabled:opacity-40"
       {...p}
     >
       {children}

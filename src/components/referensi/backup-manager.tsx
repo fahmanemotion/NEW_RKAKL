@@ -143,13 +143,13 @@ export function BackupManager() {
   return (
     <div className="space-y-4">
       {/* ── BACKUP (ekspor) ─────────────────────────────────────────────── */}
-      <Card className="space-y-3 border-t-4 border-t-sky-400 p-4 dark:border-t-sky-500">
+      <Card className="space-y-3 p-6">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
             <Archive className="size-5" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Buat Backup</h2>
+            <h2 className="text-base font-semibold">Buat Backup</h2>
             <p className="text-xs text-muted-foreground">
               Simpan SELURUH data — referensi kode, input anggaran, TOR, serta dasar Kertas Kerja &amp; RAB — ke satu berkas ZIP.
             </p>
@@ -165,12 +165,12 @@ export function BackupManager() {
           </span>
         </div>
         {exportErr && (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span>{exportErr}</span>
           </div>
         )}
         {exported && (
-          <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
+          <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
             <p className="mb-2 flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="size-4" /> Backup terunduh — {exported.total} baris.
             </p>
@@ -180,13 +180,13 @@ export function BackupManager() {
       </Card>
 
       {/* ── IMPORT (pulihkan) ───────────────────────────────────────────── */}
-      <Card className="space-y-3 border-t-4 border-t-amber-400 p-4 dark:border-t-amber-500">
+      <Card className="space-y-3 p-6">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
             <ArchiveRestore className="size-5" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Pulihkan dari Backup</h2>
+            <h2 className="text-base font-semibold">Pulihkan dari Backup</h2>
             <p className="text-xs text-muted-foreground">
               Unggah berkas ZIP backup untuk menyalin seluruh data ke aplikasi/server ini. Ideal untuk pindah server.
             </p>
@@ -202,13 +202,13 @@ export function BackupManager() {
         </div>
 
         {importErr && (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span>{importErr}</span>
           </div>
         )}
 
         {staged && (
-          <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
             <p className="text-xs font-medium">
               Pratinjau backup ({new Date(staged.manifest.createdAt).toLocaleString("id-ID")}) —{" "}
               {totalRows(staged.manifest.counts)} baris:
@@ -219,7 +219,7 @@ export function BackupManager() {
                 {importing ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
                 {importing ? "Memulihkan…" : "Pulihkan Sekarang"}
               </Button>
-              <span className="text-xs text-amber-600">
+              <span className="text-xs text-peach-600">
                 Data yang berpadanan (ID sama) akan ditimpa.
               </span>
             </div>
@@ -227,14 +227,14 @@ export function BackupManager() {
         )}
 
         {result && (
-          <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
+          <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
             <p className="mb-2 flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="size-4" /> Pemulihan selesai —{" "}
               {totalRows(result.restored)} baris disalin.
             </p>
             <CountGrid counts={result.restored} />
             {result.errors.length > 0 && (
-              <div className="mt-2 rounded border border-amber-400/60 bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+              <div className="mt-2 rounded border border-peach-400/60 bg-peach-50 px-2.5 py-2 text-xs text-peach-800 dark:bg-peach-950/20 dark:text-peach-300">
                 <p className="font-medium">⚠ Sebagian tabel gagal:</p>
                 <ul className="mt-1 list-inside list-disc break-words">
                   {result.errors.map((e, i) => <li key={i}>{e}</li>)}

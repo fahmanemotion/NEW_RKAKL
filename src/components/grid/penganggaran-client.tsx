@@ -1182,11 +1182,11 @@ export function PenganggaranClient({
       {isEmptyDraft && copySources.length > 0 && (
         <Card className="border-primary/30 bg-primary/5 p-4">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 rounded-md bg-primary/15 p-2 text-primary">
+            <div className="mt-0.5 rounded-lg bg-primary/15 p-2 text-primary">
               <Copy className="size-5" />
             </div>
             <div className="flex-1">
-              <h2 className="text-sm font-semibold">Mulai cepat — Salin Anggaran</h2>
+              <h2 className="text-base font-semibold">Mulai cepat — Salin Anggaran</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Usulan ini masih kosong. Salin seluruh kegiatan & rincian dari
                 tahap/tahun sebelumnya agar Anda tinggal menyesuaikan, tanpa
@@ -1233,7 +1233,7 @@ export function PenganggaranClient({
       )}
 
       {/* Toolbar ringkas (sticky) + pagu + simpan + finalisasi */}
-      <div className="sticky top-14 z-20 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-border bg-background/95 px-2 py-1.5 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <div className="sticky top-16 z-[15] flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl border border-transparent bg-card px-3 py-2 card-elevated dark:border-border lg:top-[76px]">
         <div className="flex flex-wrap items-center gap-1">
           {/* Aksi per-baris (tambah/edit/hapus tunggal) HANYA saat TIDAK sedang
               mencentang. Saat ada item dicentang → mode massal: cukup tampilkan
@@ -1276,7 +1276,7 @@ export function PenganggaranClient({
           {checkedIds.size > 0 && (
             <Button
               size="sm"
-              className="h-8 bg-sky-600 text-white hover:bg-sky-700"
+              className="h-8"
               title={`Salin ${checkedRoots.length} item terpilih (subtree ikut)`}
               disabled={isFinal}
               onClick={copyChecked}
@@ -1301,7 +1301,8 @@ export function PenganggaranClient({
           {clip && (
             <Button
               size="sm"
-              className="h-8 bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-emerald-600/40"
+              variant="success"
+              className="h-8"
               title={
                 canPaste
                   ? "Tempel ke induk yang dipilih"
@@ -1316,7 +1317,7 @@ export function PenganggaranClient({
           )}
           {clip && (
             <button
-              className="h-8 rounded px-2 text-xs text-muted-foreground hover:bg-accent"
+              className="h-8 rounded-full px-3 text-xs text-muted-foreground hover:bg-accent"
               title="Batalkan salinan & hapus centang (atau tekan Esc)"
               onClick={() => { setClip(null); setCheckedIds(new Set()); }}
             >
@@ -1326,7 +1327,7 @@ export function PenganggaranClient({
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+          <span className="rounded-full bg-peach-100 px-3.5 py-1.5 text-sm font-semibold tabular-nums text-peach-800 dark:bg-peach-900/50 dark:text-peach-200">
             Pagu {fmtN(total)}
           </span>
           <span className="hidden items-center gap-1 text-xs text-muted-foreground md:flex">
@@ -1360,7 +1361,8 @@ export function PenganggaranClient({
           ) : (
             <Button
               size="sm"
-              className="h-8 bg-emerald-600 hover:bg-emerald-700"
+              variant="success"
+              className="h-8"
               disabled={finalizing}
               onClick={onFinalize}
               title="Finalkan tahap ini"
@@ -1372,7 +1374,7 @@ export function PenganggaranClient({
       </div>
 
       {isFinal && (
-        <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">
+        <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">
           Tahap ini sudah <strong>Final</strong> dan terkunci dari perubahan.
           Tahap pagu berikutnya kini dapat dibuat dari halaman Penganggaran. Bila
           masih perlu mengubah rincian, gunakan tombol{" "}
@@ -1382,7 +1384,7 @@ export function PenganggaranClient({
 
       {/* Filter tampilan: tombol → modal pilih KRO (boleh lebih dari satu) */}
       {kroOptions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 px-1 py-1 text-xs">
           <span className="font-medium text-muted-foreground">Filter tampilan:</span>
           <Button variant="outline" size="sm" className="h-8" onClick={() => setKroModalOpen(true)}>
             <Rows3 className="size-4" />

@@ -9,16 +9,17 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   roles: RoleName[]; // peran yang boleh melihat
+  group: 'Menu' | 'Administrasi'; // pengelompokan di sidebar
 }
 
 export const NAV: NavItem[] = [
-  { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard, roles: ['Administrator', 'Operator', 'Reviewer', 'Pimpinan'] },
-  { label: 'Penganggaran', href: '/penganggaran', icon: FileSpreadsheet, roles: ['Administrator', 'Operator'] },
-  { label: 'Review',       href: '/review',       icon: ClipboardCheck,  roles: ['Administrator', 'Reviewer'] },
-  { label: 'Monitoring',   href: '/monitoring',   icon: LineChart,       roles: ['Administrator', 'Pimpinan'] },
-  { label: 'Referensi',    href: '/referensi',    icon: Database,        roles: ['Administrator'] },
-  { label: 'Pengguna',     href: '/pengguna',     icon: Users,           roles: ['Administrator'] },
-  { label: 'Laporan',      href: '/laporan',      icon: FileText,        roles: ['Administrator', 'Pimpinan'] },
+  { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard, group: 'Menu', roles: ['Administrator', 'Operator', 'Reviewer', 'Pimpinan'] },
+  { label: 'Penganggaran', href: '/penganggaran', icon: FileSpreadsheet, group: 'Menu', roles: ['Administrator', 'Operator'] },
+  { label: 'Review',       href: '/review',       icon: ClipboardCheck,  group: 'Menu', roles: ['Administrator', 'Reviewer'] },
+  { label: 'Monitoring',   href: '/monitoring',   icon: LineChart,       group: 'Menu', roles: ['Administrator', 'Pimpinan'] },
+  { label: 'Laporan',      href: '/laporan',      icon: FileText,        group: 'Menu', roles: ['Administrator', 'Pimpinan'] },
+  { label: 'Referensi',    href: '/referensi',    icon: Database,        group: 'Administrasi', roles: ['Administrator'] },
+  { label: 'Pengguna',     href: '/pengguna',     icon: Users,           group: 'Administrasi', roles: ['Administrator'] },
 ];
 
 export function navForRole(role: RoleName | null): NavItem[] {

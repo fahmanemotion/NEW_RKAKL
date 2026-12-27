@@ -5,8 +5,7 @@ import {
   Pencil,
   Trash2,
   KeyRound,
-  Search,
-  Loader2,
+    Loader2,
   ShieldCheck,
   Users,
   Inbox,
@@ -14,7 +13,8 @@ import {
   UserCheck,
   Crown,
 } from "lucide-react";
-import { Card, Button, Input, Select, Badge } from "@/components/ui";
+import { Card, Button, Input, Select, Badge, SearchInput, CardHeader, IconChip } from "@/components/ui";
+import { PageHero } from "@/components/ui/page-hero";
 import { Modal } from "@/components/ui/modal";
 import { createClient } from "@/lib/supabase";
 import {
@@ -49,37 +49,27 @@ interface CurrentUser {
 }
 
 const ROLE_COLOR: Record<string, string> = {
-  Administrator: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
-  Operator: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  Reviewer: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  Pimpinan: "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
+  Administrator: "bg-navy-100 text-navy-700 dark:bg-navy-700/50 dark:text-navy-100",
+  Operator: "bg-brand-100 text-brand-800 dark:bg-brand-800/60 dark:text-brand-100",
+  Reviewer: "bg-peach-100 text-peach-800 dark:bg-peach-900/50 dark:text-peach-200",
+  Pimpinan: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
 };
-
-type Tint = { bg: string; fg: string };
-const TINTS: Record<string, Tint> = {
-  slate: { bg: "bg-slate-100 dark:bg-slate-800", fg: "text-slate-600 dark:text-slate-300" },
-  blue: { bg: "bg-blue-100 dark:bg-blue-900/40", fg: "text-blue-600 dark:text-blue-300" },
-  emerald: { bg: "bg-emerald-100 dark:bg-emerald-900/40", fg: "text-emerald-600 dark:text-emerald-300" },
-  amber: { bg: "bg-amber-100 dark:bg-amber-900/40", fg: "text-amber-600 dark:text-amber-300" },
-  violet: { bg: "bg-violet-100 dark:bg-violet-900/40", fg: "text-violet-600 dark:text-violet-300" },
-};
+const ROLE_LAIN = "bg-muted text-muted-foreground";
 
 function StatTile({
   icon: Icon,
-  tint,
   label,
   value,
 }: {
   icon: React.ComponentType<{ className?: string }>;
-  tint: Tint;
   label: string;
   value: number;
 }) {
   return (
     <Card className="p-4 transition-shadow hover:shadow-md">
-      <span className={`grid size-9 place-items-center rounded-xl ${tint.bg} ${tint.fg}`}>
-        <Icon className="size-4" />
-      </span>
+      <IconChip>
+        <Icon />
+      </IconChip>
       <p className="mt-3 truncate text-[13px] text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-xl font-bold tabular-nums">{value}</p>
     </Card>
@@ -142,33 +132,20 @@ export function PenggunaClient({
   const [myPwOpen, setMyPwOpen] = React.useState(false);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header hero ─────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border card-elevated bg-gradient-to-br from-[hsl(214_92%_46%)] via-[hsl(206_92%_40%)] to-[hsl(217_56%_24%)] text-white">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-sky-300/10 blur-3xl" />
-        <div className="relative flex items-start gap-3 p-5 sm:p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-inset ring-white/20">
-            <Users className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-              Administrasi
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Manajemen Pengguna</h1>
-            <p className="mt-1 text-sm text-white/85">
-              Kelola akun yang dapat mengakses aplikasi beserta peran (otoritas)
-              masing-masing.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHero
+        icon={<Users />}
+        eyebrow="Administrasi"
+        title="Manajemen Pengguna"
+        description="Kelola akun yang dapat mengakses aplikasi beserta peran (otoritas) masing-masing."
+      />
 
       {/* Akun Saya */}
-      <Card className="p-4">
+      <Card className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
               <ShieldCheck className="size-5" />
             </div>
             <div>
@@ -179,7 +156,7 @@ export function PenggunaClient({
                 {currentUser.email}
                 {currentUser.role && (
                   <Badge
-                    className={`ml-2 ${ROLE_COLOR[currentUser.role] ?? "bg-slate-100 text-slate-700"}`}
+                    className={`ml-2 ${ROLE_COLOR[currentUser.role] ?? ROLE_LAIN}`}
                   >
                     {currentUser.role}
                   </Badge>
@@ -195,11 +172,11 @@ export function PenggunaClient({
 
       {isAdmin && users.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatTile icon={Users} tint={TINTS.slate} label="Total Pengguna" value={users.length} />
-          <StatTile icon={ShieldCheck} tint={TINTS.blue} label="Administrator" value={roleCounts["Administrator"] ?? 0} />
-          <StatTile icon={UserCog} tint={TINTS.emerald} label="Operator" value={roleCounts["Operator"] ?? 0} />
-          <StatTile icon={UserCheck} tint={TINTS.amber} label="Reviewer" value={roleCounts["Reviewer"] ?? 0} />
-          <StatTile icon={Crown} tint={TINTS.violet} label="Pimpinan" value={roleCounts["Pimpinan"] ?? 0} />
+          <StatTile icon={Users} label="Total Pengguna" value={users.length} />
+          <StatTile icon={ShieldCheck} label="Administrator" value={roleCounts["Administrator"] ?? 0} />
+          <StatTile icon={UserCog} label="Operator" value={roleCounts["Operator"] ?? 0} />
+          <StatTile icon={UserCheck} label="Reviewer" value={roleCounts["Reviewer"] ?? 0} />
+          <StatTile icon={Crown} label="Pimpinan" value={roleCounts["Pimpinan"] ?? 0} />
         </div>
       )}
 
@@ -209,35 +186,25 @@ export function PenggunaClient({
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
-            <div className="flex items-center gap-2">
-              <Users className="size-4 text-muted-foreground" />
-              <h2 className="text-base font-semibold">Daftar Pengguna</h2>
-              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                {filtered.length} akun
-              </span>
-            </div>
+          <CardHeader icon={<Users />} title="Daftar Pengguna" count={filtered.length}>
             <Button onClick={() => setAddOpen(true)}>
               <UserPlus className="size-4" /> Tambah Pengguna
             </Button>
-          </div>
+          </CardHeader>
 
           {/* Filter */}
-          <div className="flex flex-wrap items-end gap-2 border-b border-border bg-muted/40 p-3">
-            <div className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-md border border-input bg-card px-2.5">
-              <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <Input
-                value={q}
+          <div className="flex flex-wrap items-end gap-2 px-5 pb-4">
+            <SearchInput
+              className="min-w-[220px] flex-1"
+              value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Cari nama, email, NIP, jabatan, satker…"
-                className="h-7 border-0 px-0 shadow-none focus-visible:ring-0"
-              />
-            </div>
+            />
             <div>
               <Select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="h-9 min-w-[150px] text-sm"
+                className="min-w-[160px]"
               >
                 <option value={ALL_ROLES}>Semua Peran</option>
                 {roles.map((r) => (
@@ -262,22 +229,22 @@ export function PenggunaClient({
           </div>
 
           {/* Tabel */}
-          <div className="max-h-[60vh] overflow-auto">
-            <table className="w-full text-sm">
+          <div className="max-h-[60vh] overflow-auto px-3 pb-3">
+            <table className="data-table zebra text-sm">
               <thead>
-                <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                  <th className="px-3 py-2.5 font-semibold">Nama / Email</th>
-                  <th className="px-3 py-2.5 font-semibold">NIP / Jabatan</th>
-                  <th className="px-3 py-2.5 font-semibold">Peran</th>
-                  <th className="px-3 py-2.5 font-semibold">Satker</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Aksi</th>
+                <tr>
+                  <th className="px-3">Nama / Email</th>
+                  <th className="px-3">NIP / Jabatan</th>
+                  <th className="px-3">Peran</th>
+                  <th className="px-3">Satker</th>
+                  <th className="px-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {loadError ? (
                   <tr>
                     <td colSpan={5} className="px-3 py-10 text-center">
-                      <p className="mx-auto max-w-md rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      <p className="mx-auto max-w-md rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                         Gagal memuat daftar pengguna: {loadError}
                       </p>
                       <Button
@@ -311,7 +278,7 @@ export function PenggunaClient({
                     return (
                       <tr
                         key={u.id}
-                        className="border-b border-border hover:bg-accent/40"
+                       
                       >
                         <td className="px-3 py-2.5 align-top">
                           <div className="font-medium">
@@ -336,7 +303,7 @@ export function PenggunaClient({
                           <Badge
                             className={
                               ROLE_COLOR[u.roleName] ??
-                              "bg-slate-100 text-slate-700"
+                              ROLE_LAIN
                             }
                           >
                             {u.roleName}
@@ -350,14 +317,14 @@ export function PenggunaClient({
                             <button
                               onClick={() => setEditing(u)}
                               title="Ubah"
-                              className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                              className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                             >
                               <Pencil className="size-4" />
                             </button>
                             <button
                               onClick={() => setResetting(u)}
                               title="Setel ulang password"
-                              className="rounded-md p-1.5 text-muted-foreground hover:bg-amber-100 hover:text-amber-700"
+                              className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-peach-100 hover:text-peach-700"
                             >
                               <KeyRound className="size-4" />
                             </button>
@@ -392,7 +359,7 @@ export function PenggunaClient({
                                   ? "Tidak dapat menghapus akun sendiri"
                                   : "Hapus"
                               }
-                              className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
+                              className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
                             >
                               <Trash2 className="size-4" />
                             </button>
@@ -700,7 +667,7 @@ function UserFormDialog({
           </Field>
         </div>
         {err && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {err}
           </p>
         )}

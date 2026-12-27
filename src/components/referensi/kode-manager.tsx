@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
 import { loadXLSXPlain } from "@/lib/xlsx-lazy";
-import { Upload, Download, Search, Loader2, CheckCircle2, AlertTriangle, Pencil, Trash2, FolderTree, Inbox, Lock, Plus } from "lucide-react";
-import { Button, Input, Card } from "@/components/ui";
+import { Upload, Download, Loader2, CheckCircle2, AlertTriangle, Pencil, Trash2, FolderTree, Inbox, Lock, Plus } from "lucide-react";
+import { Button, Input, Card, SearchInput } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import {
   importKodeGabungan,
@@ -212,13 +212,13 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
 
   return (
     <div className="space-y-4">
-      <Card className="space-y-3 p-4">
+      <Card className="space-y-3 p-6">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
             <Upload className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Import Kode Referensi</h2>
+            <h2 className="text-base font-semibold">Import Kode Referensi</h2>
             <p className="text-xs text-muted-foreground">
               BA → Program → Kegiatan → KRO → RO → Komponen dari satu file Excel.
             </p>
@@ -261,12 +261,12 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                 KRO {result.counts.kro} · RO {result.counts.ro} · Komponen {result.counts.komponen}
               </p>
               {(result.dropped.komponen > 0 || result.dropped.ro > 0) && (
-                <div className="mt-2 rounded border border-amber-400/60 bg-amber-50 px-2.5 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+                <div className="mt-2 rounded border border-peach-400/60 bg-peach-50 px-2.5 py-2 text-xs text-peach-800 dark:bg-peach-950/20 dark:text-peach-300">
                   <p className="font-medium">
                     ⚠ {result.dropped.komponen} komponen{result.dropped.ro > 0 ? ` & ${result.dropped.ro} RO` : ""} tidak terkait karena induknya (RO/KRO) tidak ditemukan pada data — periksa kode jalurnya di sheet, lalu impor ulang.
                   </p>
                   {result.droppedSamples.komponen.length > 0 && (
-                    <p className="mt-1 break-words text-amber-700/90 dark:text-amber-300/80">
+                    <p className="mt-1 break-words text-peach-700/90 dark:text-peach-300/80">
                       Contoh (KRO.RO.Komponen): {result.droppedSamples.komponen.join(" · ")}
                     </p>
                   )}
@@ -276,7 +276,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
           </div>
         )}
         {err && (
-          <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>{err}</span>
           </div>
@@ -284,43 +284,40 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
               <FolderTree className="size-4" />
             </span>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold">Jalur Komponen</h2>
+              <h2 className="text-base font-semibold">Jalur Komponen</h2>
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                 {rows.length}
               </span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-9 w-full min-w-[220px] max-w-xs flex-1 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:ring-2 focus-within:ring-ring">
-              <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <Input
-                value={q}
+            <SearchInput
+              className="w-full flex-1 sm:min-w-[390px]"
+              value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Cari program / kegiatan / KRO / RO / komponen…"
-                className="h-7 border-0 px-0 shadow-none focus-visible:ring-0"
-              />
-            </div>
+            />
             <Button variant="outline" onClick={() => setAddOpen(true)}>
               <Plus className="size-4" /> Tambah Manual
             </Button>
           </div>
         </div>
-        <div className="max-h-[60vh] overflow-auto">
-          <table className="w-full text-xs">
+        <div className="max-h-[60vh] overflow-auto px-3 pb-3">
+          <table className="data-table zebra text-xs">
             <thead>
-              <tr className="border-b border-border bg-muted text-[11px] uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                <th className="px-2 py-2.5 text-left font-semibold">Program</th>
-                <th className="px-2 py-2.5 text-left font-semibold">Kegiatan</th>
-                <th className="px-2 py-2.5 text-left font-semibold">KRO</th>
-                <th className="px-2 py-2.5 text-left font-semibold">RO</th>
-                <th className="px-2 py-2.5 text-left font-semibold">Komponen</th>
-                <th className="w-24 px-2 py-2.5 text-right font-semibold">Aksi</th>
+              <tr>
+                <th className="px-2">Program</th>
+                <th className="px-2">Kegiatan</th>
+                <th className="px-2">KRO</th>
+                <th className="px-2">RO</th>
+                <th className="px-2">Komponen</th>
+                <th className="w-24 px-2 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -332,7 +329,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                 </td></tr>
               ) : (
                 filtered.map((r, i) => (
-                  <tr key={i} className="border-b border-border align-top transition-colors last:border-0 hover:bg-accent/40">
+                  <tr key={i} className="align-top">
                     <Cell kode={r.program} nama={r.programNama}
                       onEdit={() => setEditNode({ level: "program", id: r.programId, kode: r.program, nama: r.programNama, label: "Program" })} />
                     <Cell kode={r.kegiatan} nama={r.kegiatanNama}
@@ -345,7 +342,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                     <td className="px-2 py-2">
                       <div className="flex justify-end gap-1">
                         <button
-                          className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                           title="Edit komponen"
                           onClick={() => setEdit(r)}
                         >
@@ -353,14 +350,14 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                         </button>
                         {usedIds.has(r.komponenId) ? (
                           <span
-                            className="cursor-not-allowed rounded-md p-1.5 text-muted-foreground/60"
+                            className="cursor-not-allowed grid size-8 place-items-center rounded-full text-muted-foreground/60"
                             title="Kode sudah dipakai di kertas kerja/usulan — tidak dapat dihapus"
                           >
                             <Lock className="size-4" />
                           </span>
                         ) : (
                           <button
-                            className="rounded-md p-1.5 text-destructive hover:bg-destructive/10"
+                            className="grid size-8 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                             title="Hapus komponen"
                             onClick={() => onDelete(r)}
                           >
@@ -511,7 +508,7 @@ function KodePathAddModal({
                 value={v[l.kodeKey]}
                 onChange={(e) => set(l.kodeKey, e.target.value)}
                 placeholder={l.ph}
-                className="font-mono"
+                className="tabular-nums"
               />
             </div>
             <div>
@@ -581,7 +578,7 @@ function KomponenEditModal({
         <div>
           <label className="mb-1 block text-xs font-medium text-muted-foreground">Jenis</label>
           <select
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
             value={jenis}
             onChange={(e) => setJenis(e.target.value)}
           >
@@ -634,7 +631,7 @@ function NodeEditModal({
           <Input
             value={node?.kode ?? ""}
             disabled
-            className="font-mono text-muted-foreground"
+            className="tabular-nums text-muted-foreground"
           />
         </div>
         <div>
@@ -672,7 +669,7 @@ function Cell({
     <td className="group/cell px-2 py-2 align-top">
       <div className="flex items-start justify-between gap-1">
         <div className="min-w-0">
-          <div className="font-mono font-medium">{kode}</div>
+          <div className="tabular-nums font-medium">{kode}</div>
           <div className="text-muted-foreground">{nama}</div>
         </div>
         {onEdit && (

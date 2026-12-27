@@ -79,12 +79,12 @@ export function TempatTanggalManager() {
   return (
     <div className="max-w-xl">
       <Card className="overflow-hidden">
-        <div className="flex items-center gap-2.5 border-b border-border p-4">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex items-center gap-2.5 px-5 pb-3 pt-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
             <Calendar className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Tempat &amp; Tanggal RAB</h2>
+            <h2 className="text-base font-semibold">Tempat &amp; Tanggal RAB</h2>
             <p className="text-xs text-muted-foreground">
               Dicetak pada bagian penutup laporan RAB.
             </p>

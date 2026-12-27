@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase';
 import { registerActiveSession } from '@/lib/session';
 import { Button, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme';
+import { Brand } from '@/components/shell/brand';
 
 const schema = z.object({
   email: z.string().email('Email tidak valid'),
@@ -49,11 +50,11 @@ const STYLES = `
 .sir-ocean { position:absolute; left:0; right:0; bottom:0; height:44%; overflow:hidden; }
 .sir-wave { position:absolute; bottom:0; left:0; width:200%; height:100%; will-change:transform; }
 .sir-wave path { fill:currentColor; }
-.sir-w1 { color:rgba(103,232,249,.14); animation:sirWave 19s linear infinite; }
-.sir-w2 { color:rgba(45,212,191,.22); height:86%; animation:sirWave 13s linear infinite; }
-.sir-w3 { color:rgba(6,131,157,.55); height:70%; animation:sirWave 8.5s linear infinite; }
+.sir-w1 { color:rgba(181,211,216,.16); animation:sirWave 19s linear infinite; }
+.sir-w2 { color:rgba(134,183,192,.24); height:86%; animation:sirWave 13s linear infinite; }
+.sir-w3 { color:rgba(39,95,106,.50); height:70%; animation:sirWave 8.5s linear infinite; }
 .sir-foam { position:absolute; bottom:0; left:0; width:200%; height:70%; animation:sirWave 8.5s linear infinite; }
-.sir-foam path { fill:none; stroke:rgba(224,255,255,.4); stroke-width:2; }
+.sir-foam path { fill:none; stroke:rgba(242,176,119,.55); stroke-width:2; }
 .sir-ship-drift { position:absolute; left:15%; bottom:31%; animation:sirDrift 9s ease-in-out infinite alternate; }
 .sir-ship-bob { animation:sirBob 4.6s ease-in-out infinite; }
 .sir-ship { width:3.5rem; height:3.5rem; color:#fff; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
@@ -67,18 +68,16 @@ const STYLES = `
 .sir-beam { transform-origin:32px 34px; animation:sirBeam 11s linear infinite; }
 .sir-lamp { animation:sirGlow 2.2s ease-in-out infinite; transform-origin:center; }
 .sir-moon { position:absolute; border-radius:9999px; background:radial-gradient(circle at 38% 38%, #f8fbff, #cfe6ff 55%, rgba(207,230,255,0) 72%); box-shadow:0 0 60px 20px rgba(186,224,255,.28); animation:sirMoon 6s ease-in-out infinite; }
-.sir-horizon { position:absolute; left:0; right:0; bottom:40%; height:130px; background:radial-gradient(60% 100% at 62% 100%, rgba(45,212,191,.28), transparent 72%); filter:blur(10px); }
+.sir-horizon { position:absolute; left:0; right:0; bottom:40%; height:130px; background:radial-gradient(60% 100% at 62% 100%, rgba(242,176,119,.30), transparent 72%); filter:blur(10px); }
 .sir-rise { animation:sirRise .7s cubic-bezier(.16,1,.3,1) both; }
 .sir-fade { animation:sirFade 1s ease both; }
-@keyframes sirFloat { 0%,100% { transform:translate(0,0); } 50% { transform:translate(0,-22px); } }
-.sir-orb { position:absolute; border-radius:9999px; filter:blur(44px); animation:sirFloat ease-in-out infinite; will-change:transform; }
 .sir-formwave { position:absolute; left:0; right:0; bottom:0; height:92px; overflow:hidden; pointer-events:none; }
 .sir-formwave svg { position:absolute; bottom:0; left:0; width:200%; height:100%; }
 .sir-formwave svg path { fill:currentColor; }
-.sir-fwback { color:rgba(45,212,191,.20); animation:sirWave 17s linear infinite; }
-.sir-fwfront { color:rgba(56,189,248,.30); height:80%; animation:sirWave 11s linear infinite; }
+.sir-fwback { color:rgba(134,183,192,.22); animation:sirWave 17s linear infinite; }
+.sir-fwfront { color:rgba(56,128,141,.22); height:80%; animation:sirWave 11s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .sir-scene *, .sir-formwave svg, .sir-orb, .sir-rise { animation-duration:.001ms !important; animation-iteration-count:1 !important; }
+  .sir-scene *, .sir-formwave svg, .sir-rise { animation-duration:.001ms !important; animation-iteration-count:1 !important; }
 }
 `;
 
@@ -123,17 +122,17 @@ function Lighthouse() {
       {/* menara + garis merah (di-clip mengikuti bentuk menara) */}
       <g clipPath="url(#sirTower)">
         <rect x="0" y="40" width="64" height="110" fill="#f4f7fb" />
-        <rect x="0" y="54" width="64" height="13" fill="#e5484d" />
-        <rect x="0" y="82" width="64" height="13" fill="#e5484d" />
-        <rect x="0" y="110" width="64" height="13" fill="#e5484d" />
+        <rect x="0" y="54" width="64" height="13" fill="#f2b077" />
+        <rect x="0" y="82" width="64" height="13" fill="#f2b077" />
+        <rect x="0" y="110" width="64" height="13" fill="#f2b077" />
       </g>
       {/* galeri, rumah lampu, atap */}
-      <rect x="20" y="39" width="24" height="5" rx="1.5" fill="#2b3a52" />
-      <rect x="25" y="26" width="14" height="15" fill="#1f2a3d" />
+      <rect x="20" y="39" width="24" height="5" rx="1.5" fill="#0f2452" />
+      <rect x="25" y="26" width="14" height="15" fill="#0b1b3e" />
       <rect className="sir-lamp" x="27" y="28" width="10" height="11" fill="#fde68a" />
       <circle className="sir-lamp" cx="32" cy="33" r="9" fill="#fde68a" opacity="0.55" />
-      <path d="M22,26 L42,26 L32,13 Z" fill="#e5484d" />
-      <circle cx="32" cy="12" r="2" fill="#2b3a52" />
+      <path d="M22,26 L42,26 L32,13 Z" fill="#f2b077" />
+      <circle cx="32" cy="12" r="2" fill="#0f2452" />
     </svg>
   );
 }
@@ -181,21 +180,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr] lg:p-4">
       <style dangerouslySetInnerHTML={{ __html: STYLES }} />
 
       {/* ── Panel hero (desktop) — scene laut beranimasi ─────────────────── */}
       <div
-        className="sir-scene relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex"
+        className="sir-scene relative hidden flex-col justify-between overflow-hidden rounded-3xl p-12 text-white lg:flex"
         style={{
           backgroundImage:
-            'linear-gradient(165deg, hsl(224 74% 9%) 0%, hsl(216 78% 17%) 28%, hsl(202 82% 27%) 60%, hsl(188 78% 37%) 100%)',
+            'linear-gradient(165deg, #0b1b3e 0%, #0f2452 26%, #1a4a69 58%, #37808c 100%)',
         }}
       >
         {/* dekorasi & scene (di belakang konten) */}
         <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -right-24 -top-24 size-96 rounded-full bg-cyan-400/20 blur-3xl" />
-          <div className="absolute -bottom-40 -left-20 size-[26rem] rounded-full bg-teal-300/10 blur-3xl" />
+          <div className="absolute -right-24 -top-24 size-96 rounded-full bg-peach-400/15 blur-3xl" />
+          <div className="absolute -bottom-40 -left-20 size-[26rem] rounded-full bg-brand-300/10 blur-3xl" />
           <div
             className="absolute inset-0 opacity-[0.05]"
             style={{
@@ -245,7 +244,7 @@ export default function LoginPage() {
 
         {/* logo */}
         <div className="sir-fade relative z-10 flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+          <div className="grid size-11 place-items-center rounded-full bg-peach-400 text-navy-800">
             <Anchor className="size-6" />
           </div>
           <div>
@@ -259,7 +258,7 @@ export default function LoginPage() {
           <span className="sir-fade inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-white/80 ring-1 ring-white/15">
             <Waves className="size-3.5" /> Perencanaan &amp; Penganggaran
           </span>
-          <h2 className="mt-5 text-[2.1rem] font-bold leading-[1.15] [text-shadow:0_2px_14px_rgba(0,0,0,.3)]">
+          <h2 className="mt-5 text-[2.1rem] font-bold text-white leading-[1.15] [text-shadow:0_2px_14px_rgba(0,0,0,.3)]">
             Nahkodai seluruh siklus anggaran satker
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-white/80 [text-shadow:0_1px_8px_rgba(0,0,0,.25)]">
@@ -272,7 +271,7 @@ export default function LoginPage() {
                 className="sir-rise flex items-start gap-3 rounded-xl bg-white/[0.08] p-3 ring-1 ring-white/10 backdrop-blur-sm transition-colors hover:bg-white/[0.13]"
                 style={{ animationDelay: `${0.15 + i * 0.12}s` }}
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 ring-1 ring-white/15">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15">
                   <Icon className="size-[18px]" />
                 </span>
                 <div className="min-w-0">
@@ -292,35 +291,16 @@ export default function LoginPage() {
       </div>
 
       {/* ── Panel form ─────────────────────────────────────────────────── */}
-      <div className="relative flex items-center justify-center overflow-hidden px-6 py-10 bg-gradient-to-br from-sky-50 via-white to-cyan-50/70 dark:from-slate-950 dark:via-slate-900 dark:to-[hsl(200_45%_9%)]">
-        {/* orb warna mengambang + pola titik */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="sir-orb" style={{ top: '-3rem', left: '-3rem', width: '18rem', height: '18rem', background: 'rgba(56,189,248,.38)', animationDuration: '11s' }} />
-          <div className="sir-orb" style={{ bottom: '2rem', right: '-4rem', width: '21rem', height: '21rem', background: 'rgba(45,212,191,.34)', animationDuration: '14s', animationDelay: '-4s' }} />
-          <div className="sir-orb" style={{ top: '24%', right: '16%', width: '12rem', height: '12rem', background: 'rgba(129,140,248,.26)', animationDuration: '16s', animationDelay: '-8s' }} />
-          <div
-            className="absolute inset-0 opacity-60 dark:opacity-25"
-            style={{ backgroundImage: 'radial-gradient(circle, rgba(100,116,139,.16) 1px, transparent 1px)', backgroundSize: '22px 22px' }}
-          />
-        </div>
-
+      <div className="relative flex items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
         <div className="absolute right-5 top-5 z-10">
           <ThemeToggle />
         </div>
 
         <div className="sir-rise relative z-10 w-full max-w-md">
-          {/* Kartu form — glassy dengan bingkai gradasi + kilau */}
-          <div className="rounded-[1.15rem] bg-gradient-to-br from-primary/50 via-cyan-400/40 to-teal-400/50 p-px shadow-[0_30px_80px_-24px_rgba(8,145,178,.45)] dark:shadow-[0_30px_80px_-20px_rgba(6,182,212,.3)]">
-          <div className="rounded-2xl border border-white/60 bg-card/90 p-7 backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-card/80">
-            {/* header brand (mobile) */}
-            <div className="mb-6 flex items-center gap-3 lg:hidden">
-              <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-sidebar-accent to-primary text-white shadow-md shadow-primary/20">
-                <Anchor className="size-6" />
-              </div>
-              <div>
-                <div className="text-lg font-bold leading-tight">SIRANGGA</div>
-                <p className="text-xs text-muted-foreground">Politeknik Ilmu Pelayaran Makassar</p>
-              </div>
+          <div className="rounded-3xl border border-transparent bg-card p-7 card-elevated dark:border-border sm:p-9">
+            {/* merek (mobile) */}
+            <div className="mb-7 lg:hidden">
+              <Brand caption="Politeknik Ilmu Pelayaran Makassar" />
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight">Selamat datang kembali</h1>
@@ -329,13 +309,13 @@ export default function LoginPage() {
             </p>
 
             {timedOut && (
-              <p className="mt-5 rounded-lg border border-amber-400/50 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+              <p className="mt-5 rounded-lg border border-peach-400/60 bg-peach-50 px-4 py-3 text-xs text-peach-800 dark:bg-peach-950/40 dark:text-peach-200">
                 Sesi berakhir karena tidak ada aktivitas selama 5 menit. Silakan masuk kembali untuk keamanan.
               </p>
             )}
 
             {superseded && (
-              <p className="mt-5 rounded-lg border border-sky-400/50 bg-sky-50 px-3 py-2.5 text-xs text-sky-800 dark:bg-sky-950/20 dark:text-sky-300">
+              <p className="mt-5 rounded-lg border border-brand-400/60 bg-brand-50 px-4 py-3 text-xs text-brand-800 dark:bg-brand-950/50 dark:text-brand-200">
                 Sesi Anda diakhiri karena akun ini masuk di perangkat atau peramban lain. Satu akun hanya dapat aktif pada satu sesi. Silakan masuk kembali untuk melanjutkan di perangkat ini.
               </p>
             )}
@@ -344,8 +324,8 @@ export default function LoginPage() {
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Email</label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input type="email" autoComplete="email" placeholder="operator@satker.go.id" className="h-11 pl-9" {...register('email')} />
+                  <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input type="email" autoComplete="email" placeholder="operator@satker.go.id" className="h-12 pl-11" {...register('email')} />
                 </div>
                 {errors.email && <p className="mt-1 text-xs text-destructive">{errors.email.message}</p>}
               </div>
@@ -353,18 +333,18 @@ export default function LoginPage() {
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Kata Sandi</label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     type={showPw ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="••••••••"
-                    className="h-11 pl-9 pr-10"
+                    className="h-12 pl-11 pr-12"
                     {...register('password')}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-foreground"
                     aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     tabIndex={-1}
                   >
@@ -378,7 +358,7 @@ export default function LoginPage() {
                 <p className="rounded-lg bg-destructive/10 px-3 py-2.5 text-xs text-destructive">{err}</p>
               )}
 
-              <Button type="submit" className="group h-11 w-full bg-gradient-to-r from-sky-600 to-cyan-500 text-[15px] shadow-lg shadow-cyan-500/25 transition hover:brightness-110" disabled={isSubmitting}>
+              <Button type="submit" className="group h-12 w-full text-[15px]" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
                 Masuk
                 {!isSubmitting && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />}
@@ -389,15 +369,14 @@ export default function LoginPage() {
               <ShieldCheck className="size-3.5 text-emerald-500" /> Koneksi aman &amp; terenkripsi
             </p>
           </div>
-          </div>
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             © {new Date().getFullYear()} Politeknik Ilmu Pelayaran Makassar
           </p>
         </div>
 
-        {/* gelombang dua-warna di dasar panel form (terlihat juga di mobile) */}
-        <div className="sir-formwave">
+        {/* gelombang dua-warna di dasar panel form (hanya di mobile; layar besar sudah punya pemandangan laut) */}
+        <div className="sir-formwave lg:hidden">
           <svg className="sir-fwback" viewBox="0 0 2880 150" preserveAspectRatio="none"><path d={WAVE_PATH} /></svg>
           <svg className="sir-fwfront" viewBox="0 0 2880 150" preserveAspectRatio="none"><path d={WAVE_PATH} /></svg>
         </div>

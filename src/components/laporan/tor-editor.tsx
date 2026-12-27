@@ -140,13 +140,13 @@ export function TorEditor({
       ) : (
         <div className="max-h-[65vh] space-y-5 overflow-y-auto pr-1">
           {fromTemplate ? (
-            <div className="rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-300">
+            <div className="rounded-lg border border-brand-300 bg-brand-50 px-3 py-2 text-xs text-brand-800 dark:border-brand-900 dark:bg-brand-950/30 dark:text-brand-300">
               Terisi otomatis dari <strong>Referensi → NARASI TOR</strong>. Sesuaikan seperlunya, lalu{" "}
               <strong>Simpan</strong> untuk menyimpannya pada usulan ini. Perubahan di sini{" "}
               <strong>tidak mengubah</strong> pustaka di Referensi.
             </div>
           ) : tmpl ? (
-            <div className="flex items-start gap-1.5 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <div className="flex items-start gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 Komponen ini punya narasi di <strong>Referensi → NARASI TOR</strong>. Isian di bawah
@@ -155,7 +155,7 @@ export function TorEditor({
               </span>
             </div>
           ) : (
-            <div className="flex items-start gap-1.5 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <div className="flex items-start gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 Belum ada narasi untuk komponen ini di <strong>Referensi → NARASI TOR</strong>. Isi di

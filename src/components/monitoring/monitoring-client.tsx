@@ -12,9 +12,10 @@ import {
   Clock,
   Layers,
 } from "lucide-react";
-import { Card, Select, Badge } from "@/components/ui";
-import { fmtN, fmtRp } from "@/lib/constants";
-import { STATUS_COLOR, type Status } from "@/lib/constants";
+import { Card, Badge, CardHeader, IconChip } from "@/components/ui";
+import { PageHero, HeroSelect } from "@/components/ui/page-hero";
+import { fmtN, fmtRp, fmtPersen } from "@/lib/constants";
+import { STATUS_COLOR, STATUS_COLOR_LAIN, type Status } from "@/lib/constants";
 import { TAHAP_LABEL, type TahapPagu } from "@/lib/tahap-pagu";
 import {
   buildMonitoringRows,
@@ -61,46 +62,28 @@ export function MonitoringClient({ usulan }: { usulan: MonUsulanInput[] }) {
   const noData = usulan.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header hero ─────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border card-elevated bg-gradient-to-br from-[hsl(214_92%_46%)] via-[hsl(206_92%_40%)] to-[hsl(217_56%_24%)] text-white">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-sky-300/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-              Progres Anggaran
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Monitoring</h1>
-            <p className="mt-1 text-sm text-white/85">
-              Progres pagu lintas tahap per satuan kerja.
-            </p>
-            {tahun != null && (
-              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset ring-white/20">
-                TA {tahun}
-              </span>
-            )}
-          </div>
-          <div className="shrink-0">
-            <label className="mb-1 block text-[11px] font-medium text-white/70">
-              Tahun Anggaran
-            </label>
-            <Select
-              value={tahun ?? ""}
-              onChange={(e) => setTahun(Number(e.target.value))}
-              disabled={years.length === 0}
-              className="min-w-[130px] border-white/25 bg-white/15 text-white shadow-none backdrop-blur [&>option]:text-foreground"
-            >
-              {years.length === 0 && <option value="">—</option>}
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  TA {y}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-      </div>
+      <PageHero
+        eyebrow="Progres Anggaran"
+        title="Monitoring"
+        description="Progres pagu lintas tahap per satuan kerja."
+      >
+        <HeroSelect
+          label="Tahun Anggaran"
+          tone="accent"
+          value={tahun ?? ""}
+          onChange={(e) => setTahun(Number(e.target.value))}
+          disabled={years.length === 0}
+        >
+          {years.length === 0 && <option value="">—</option>}
+          {years.map((y) => (
+            <option key={y} value={y}>
+              TA {y}
+            </option>
+          ))}
+        </HeroSelect>
+      </PageHero>
 
       {noData ? (
         <Card className="p-10 text-center">
@@ -112,29 +95,25 @@ export function MonitoringClient({ usulan }: { usulan: MonUsulanInput[] }) {
       ) : (
         <>
           {/* ── Kartu ringkasan ────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
               icon={Building2}
-              tint={TINTS.indigo}
               label="Satuan Kerja"
               value={fmtN(summary.satkerCount)}
             />
             <StatTile
               icon={Wallet}
-              tint={TINTS.amber}
               label="Total Pagu Terkini"
               value={fmtRp(summary.totalPagu)}
               accent
             />
             <StatTile
               icon={CheckCircle2}
-              tint={TINTS.emerald}
               label="Tahap Final"
               value={fmtN(summary.finalizedTahaps)}
             />
             <StatTile
               icon={Clock}
-              tint={TINTS.sky}
               label="Tahap Berjalan"
               value={fmtN(summary.inProgressTahaps)}
             />
@@ -142,27 +121,19 @@ export function MonitoringClient({ usulan }: { usulan: MonUsulanInput[] }) {
 
           {/* ── Tabel progres ──────────────────────────────────────────── */}
           <Card className="overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-border p-4">
-              <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
-                <Layers className="size-4" />
-              </span>
-              <h2 className="text-base font-semibold">Progres per Satuan Kerja</h2>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                {fmtN(rows.length)}
-              </span>
-            </div>
+            <CardHeader icon={<Layers />} title="Progres per Satuan Kerja" count={fmtN(rows.length)} />
 
-            <div className="max-h-[64vh] overflow-auto">
-              <table className="w-full text-sm">
+            <div className="max-h-[64vh] overflow-auto px-3 pb-3">
+              <table className="data-table text-sm">
                 <thead>
-                  <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                    <th className="px-3 py-2.5 font-semibold">Satuan Kerja</th>
+                  <tr>
+                    <th className="px-3">Satuan Kerja</th>
                     {MON_TAHAP.map((t) => (
-                      <th key={t} className="px-3 py-2.5 text-right font-semibold">
+                      <th key={t} className="px-3 text-right">
                         {TAHAP_LABEL[t as TahapPagu] ?? t}
                       </th>
                     ))}
-                    <th className="px-3 py-2.5 text-center font-semibold">Progres</th>
+                    <th className="px-3 text-center">Progres</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -171,12 +142,12 @@ export function MonitoringClient({ usulan }: { usulan: MonUsulanInput[] }) {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="sticky bottom-0 z-10 border-t-2 border-border bg-muted font-bold [&>td]:bg-muted">
+                  <tr>
                     <td className="px-3 py-2.5">TOTAL</td>
                     {MON_TAHAP.map((t) => (
                       <td
                         key={t}
-                        className="px-3 py-2.5 text-right font-mono tabular-nums"
+                        className="px-3 py-2.5 text-right tabular-nums"
                       >
                         {tahapTotals[t] ? fmtN(tahapTotals[t]) : "—"}
                       </td>
@@ -195,44 +166,27 @@ export function MonitoringClient({ usulan }: { usulan: MonUsulanInput[] }) {
 
 /* ── Komponen presentasional ─────────────────────────────────────────────── */
 
-type Tint = { bg: string; fg: string };
-const TINTS: Record<string, Tint> = {
-  indigo: { bg: "bg-indigo-100 dark:bg-indigo-900/40", fg: "text-indigo-600 dark:text-indigo-300" },
-  amber: { bg: "bg-amber-100 dark:bg-amber-900/40", fg: "text-amber-600 dark:text-amber-300" },
-  emerald: { bg: "bg-emerald-100 dark:bg-emerald-900/40", fg: "text-emerald-600 dark:text-emerald-300" },
-  sky: { bg: "bg-sky-100 dark:bg-sky-900/40", fg: "text-sky-600 dark:text-sky-300" },
-};
-
 function StatTile({
   icon: Icon,
-  tint,
   label,
   value,
   accent,
 }: {
   icon: React.ComponentType<{ className?: string }>;
-  tint: Tint;
   label: string;
   value: string;
+  /** Kartu utama: latar teal penuh. */
   accent?: boolean;
 }) {
   return (
-    <Card
-      className={`p-4 transition-shadow hover:shadow-md ${
-        accent ? "ring-1 ring-amber-300/60 dark:ring-amber-500/30" : ""
-      }`}
-    >
-      <span className={`grid size-9 place-items-center rounded-xl ${tint.bg} ${tint.fg}`}>
-        <Icon className="size-4" />
-      </span>
-      <p className="mt-3 truncate text-[13px] text-muted-foreground">{label}</p>
-      <p
-        className={`mt-0.5 font-bold tabular-nums ${
-          accent ? "text-xl text-amber-700 dark:text-amber-400" : "text-xl"
-        }`}
-      >
-        {value}
+    <Card className={`p-5 ${accent ? "!bg-primary !text-primary-foreground" : ""}`}>
+      <IconChip className={accent ? "bg-peach-400 text-navy-800" : undefined}>
+        <Icon />
+      </IconChip>
+      <p className={`mt-4 truncate text-sm ${accent ? "opacity-85" : "text-muted-foreground"}`}>
+        {label}
       </p>
+      <p className="mt-0.5 text-xl font-bold tabular-nums xl:text-2xl">{value}</p>
     </Card>
   );
 }
@@ -244,7 +198,7 @@ function SatkerRow({ row }: { row: MonRow }) {
   return (
     <>
       <tr
-        className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-accent/40"
+        className="cursor-pointer"
         onClick={() => setOpen((v) => !v)}
       >
         <td className="px-3 py-2.5">
@@ -266,9 +220,9 @@ function SatkerRow({ row }: { row: MonRow }) {
             <td key={t} className="px-3 py-2.5 text-right">
               {c ? (
                 <div className="flex flex-col items-end gap-0.5">
-                  <span className="font-mono tabular-nums">{fmtN(c.total)}</span>
+                  <span className="tabular-nums">{fmtN(c.total)}</span>
                   <Badge
-                    className={`${STATUS_COLOR[c.status as Status] ?? "bg-slate-100 text-slate-700"} text-[10px]`}
+                    className={`${STATUS_COLOR[c.status as Status] ?? STATUS_COLOR_LAIN} text-[10px]`}
                   >
                     {c.status}
                   </Badge>
@@ -285,8 +239,8 @@ function SatkerRow({ row }: { row: MonRow }) {
       </tr>
 
       {open && (
-        <tr className="bg-muted/20">
-          <td colSpan={MON_TAHAP.length + 2} className="px-4 py-3">
+        <tr>
+          <td colSpan={MON_TAHAP.length + 2} className="!rounded-xl !bg-muted/70 px-5 py-4">
             <div className="space-y-3">
               {/* Bar perbandingan antar tahap */}
               <div className="space-y-1.5">
@@ -299,13 +253,13 @@ function SatkerRow({ row }: { row: MonRow }) {
                       <div className="w-32 shrink-0 text-xs text-muted-foreground">
                         {TAHAP_LABEL[t as TahapPagu] ?? t}
                       </div>
-                      <div className="h-4 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-foreground/[0.12]">
                         <div
-                          className={`h-full rounded-full transition-[width] duration-500 ${c ? "bg-primary/70" : ""}`}
+                          className={`h-full rounded-full transition-[width] duration-500 ${c ? "bg-peach-400" : ""}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="w-32 shrink-0 text-right font-mono text-xs tabular-nums">
+                      <div className="w-32 shrink-0 text-right text-xs tabular-nums">
                         {c ? fmtN(c.total) : "—"}
                       </div>
                     </div>
@@ -319,7 +273,7 @@ function SatkerRow({ row }: { row: MonRow }) {
                   {deltas.map((d) => (
                     <div
                       key={`${d.from}-${d.to}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs"
                     >
                       <span className="text-muted-foreground">
                         {TAHAP_LABEL[d.from as TahapPagu] ?? d.from} →{" "}
@@ -352,7 +306,7 @@ function DeltaTag({ delta, pct }: { delta: number; pct: number | null }) {
       <Icon className="size-3.5" />
       {up ? "+" : ""}
       {fmtN(delta)}
-      {pct != null && ` (${up ? "+" : ""}${pct.toFixed(1)}%)`}
+      {pct != null && ` (${up ? "+" : ""}${fmtPersen(pct)})`}
     </span>
   );
 }

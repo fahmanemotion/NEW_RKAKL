@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
-import { Plus, Pencil, Trash2, Upload, Search, Loader2, Download, Table2, Inbox } from 'lucide-react';
-import { Button, Card, Input } from '@/components/ui';
+import { Plus, Pencil, Trash2, Upload, Loader2, Download, Table2, Inbox } from 'lucide-react';
+import { Button, Card, SearchInput } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { MASTERS, type MasterKey } from '@/lib/referensi';
 import { downloadMasterTemplate } from '@/lib/template-excel';
@@ -55,14 +55,14 @@ export function MasterManager({ masterKey }: { masterKey: MasterKey }) {
     <div className="space-y-4">
       <Card className="overflow-hidden">
         {/* Header + aksi */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
               <Table2 className="size-4" />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold">Daftar {def.label}</h2>
+                <h2 className="text-base font-semibold">Daftar {def.label}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                   {total}
                 </span>
@@ -86,29 +86,26 @@ export function MasterManager({ masterKey }: { masterKey: MasterKey }) {
         </div>
 
         {/* Pencarian */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 p-3">
-          <div className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:ring-2 focus-within:ring-ring">
-            <Search className="size-3.5 shrink-0 text-muted-foreground" />
-            <Input
+        <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
+          <SearchInput
+              className="min-w-[220px] flex-1"
               value={q}
               placeholder={`Cari ${def.label}…`}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (setTerm(q), setPage(1))}
-              className="h-7 border-0 px-0 shadow-none focus-visible:ring-0"
             />
-          </div>
           <Button variant="outline" onClick={() => { setTerm(q); setPage(1); }}>Cari</Button>
         </div>
 
         {/* Tabel */}
-        <div className="max-h-[58vh] overflow-auto">
-          <table className="w-full text-sm">
+        <div className="max-h-[58vh] overflow-auto px-3 pb-3">
+          <table className="data-table zebra text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground [&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:bg-muted">
-                <th className="w-40 px-3 py-2.5 font-semibold">Kode</th>
-                <th className="px-3 py-2.5 font-semibold">Nama / Uraian</th>
-                {def.extraFields?.map((f) => <th key={f.key} className="w-40 px-3 py-2.5 font-semibold">{f.label}</th>)}
-                <th className="w-24 px-3 py-2.5 text-right font-semibold">Aksi</th>
+              <tr>
+                <th className="w-40 px-3">Kode</th>
+                <th className="px-3">Nama / Uraian</th>
+                {def.extraFields?.map((f) => <th key={f.key} className="w-40 px-3">{f.label}</th>)}
+                <th className="w-24 px-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -119,14 +116,14 @@ export function MasterManager({ masterKey }: { masterKey: MasterKey }) {
               ) : rows.length === 0 ? (
                 <tr><td colSpan={colCount} className="py-10 text-center text-muted-foreground"><Inbox className="mx-auto mb-2 size-6" /> Belum ada data. Klik <strong>Tambah</strong> atau <strong>Import Excel</strong>.</td></tr>
               ) : rows.map((r) => (
-                <tr key={r.id} className="border-b border-border transition-colors last:border-0 hover:bg-accent/40">
-                  <td className="px-3 py-2 font-mono text-xs">{String(r[def.kodeCol] ?? '')}</td>
+                <tr key={r.id}>
+                  <td className="px-3 py-2 tabular-nums text-xs">{String(r[def.kodeCol] ?? '')}</td>
                   <td className="px-3 py-2">{String(r[def.namaCol] ?? '')}</td>
                   {def.extraFields?.map((f) => <td key={f.key} className="px-3 py-2">{String(r[f.key] ?? '')}</td>)}
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
-                      <button className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" title="Edit" onClick={() => setForm({ initial: r as MasterFormValues })}><Pencil className="size-4" /></button>
-                      <button className="rounded-md p-1.5 text-destructive hover:bg-destructive/10" title="Hapus" onClick={() => onDelete(r)}><Trash2 className="size-4" /></button>
+                      <button className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" title="Edit" onClick={() => setForm({ initial: r as MasterFormValues })}><Pencil className="size-4" /></button>
+                      <button className="grid size-8 place-items-center rounded-full text-destructive hover:bg-destructive/10" title="Hapus" onClick={() => onDelete(r)}><Trash2 className="size-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -155,5 +152,5 @@ export function MasterManager({ masterKey }: { masterKey: MasterKey }) {
 }
 
 function Pg({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className={cn('h-8 min-w-8 rounded-md border border-border bg-card px-2 font-semibold text-primary transition-colors hover:bg-accent disabled:opacity-40 disabled:hover:bg-card')} {...p}>{children}</button>;
+  return <button className={cn('h-8 min-w-8 rounded-lg border border-border bg-card px-2 font-semibold text-primary transition-colors hover:bg-accent disabled:opacity-40 disabled:hover:bg-card')} {...p}>{children}</button>;
 }

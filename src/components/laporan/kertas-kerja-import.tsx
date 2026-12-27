@@ -88,13 +88,13 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
   }
 
   return (
-    <Card className="space-y-4 border-t-4 border-t-rose-400 bg-rose-50/50 p-4 dark:border-t-rose-500 dark:bg-rose-950/20">
-      <div className="flex items-center gap-2">
-        <span className="grid size-9 place-items-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+    <Card className="space-y-4 p-6">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
           <FileSpreadsheet className="size-5" />
         </span>
         <div>
-          <h2 className="text-sm font-semibold">Import Kertas Kerja</h2>
+          <h2 className="text-base font-semibold">Import Kertas Kerja</h2>
           <p className="text-xs text-muted-foreground">
             Unggah Kertas Kerja (.xlsx) — <strong>format sama dengan unduhan di modul Review</strong>.
             Kode (Program s/d Komponen &amp; Akun) otomatis dicocokkan ke Referensi: yang sudah ada
@@ -128,7 +128,7 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
       </div>
 
       {parsed && (
-        <div className="rounded-md border border-border bg-muted/20 p-3 text-xs">
+        <div className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
           <p className="mb-2 font-medium">
             Pratinjau: {parsed.nodes.length} baris · Total {fmtN(parsed.total)}
             {parsed.programTotals.length > 1 ? ` · ${parsed.programTotals.length} program` : ""}
@@ -139,7 +139,7 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
             ))}
           </div>
           {(parsed.skipped.wrappedOperational > 0 || parsed.skipped.orphanDetails > 0) && (
-            <p className="mt-2 flex items-start gap-1.5 text-sky-700 dark:text-sky-400">
+            <p className="mt-2 flex items-start gap-1.5 text-brand-700 dark:text-brand-400">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 {parsed.skipped.wrappedOperational > 0 && (
@@ -152,7 +152,7 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
             </p>
           )}
           {parsed.fileTotal > 0 && Math.abs(parsed.total - parsed.fileTotal) >= 1 && (
-            <p className="mt-2 flex items-start gap-1.5 text-amber-700 dark:text-amber-400">
+            <p className="mt-2 flex items-start gap-1.5 text-peach-700 dark:text-peach-300">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               <span>
                 Σ rincian <strong>Rp {fmtN(parsed.total)}</strong> berbeda dari total header satker di file <strong>Rp {fmtN(parsed.fileTotal)}</strong> (selisih Rp {fmtN(Math.abs(parsed.total - parsed.fileTotal))}).
@@ -169,14 +169,14 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
           {busy ? "Mengimpor… (mohon tunggu)" : "Ganti Rincian Usulan"}
         </Button>
         {parsed && !busy && (
-          <span className="text-xs text-amber-600">
+          <span className="text-xs text-peach-600">
             Data lama pada usulan tujuan akan dihapus.
           </span>
         )}
       </div>
 
       {done && (
-        <div className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
+        <div className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
           <span>
             Berhasil — {done.inserted} baris diimpor, total {fmtN(done.total)}.
@@ -188,7 +188,7 @@ export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }
         </div>
       )}
       {err && (
-        <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>{err}</span>
         </div>

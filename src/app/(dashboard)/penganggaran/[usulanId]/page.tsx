@@ -46,11 +46,11 @@ export default async function Page({
       <div className="space-y-4">
         <Link
           href="/penganggaran"
-          className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/20"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" /> Kembali ke daftar usulan
         </Link>
-        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           <p className="font-semibold">Gagal memuat usulan.</p>
           <p className="mt-1">{uErr.message ?? String(uErr)}</p>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -97,18 +97,18 @@ export default async function Page({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {/* Satu baris: tombol kembali (kiri) + judul RUH Belanja & tahap pagu (kanan, di bawah toggle tema) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/penganggaran?tahun=${header.tahun_anggaran}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/20"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" /> Kembali ke daftar usulan
         </Link>
         <div className="flex items-center gap-2">
           <h1 className="text-lg font-bold leading-none">RUH Belanja</h1>
-          <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+          <span className="inline-flex items-center rounded-full bg-peach-400 px-3 py-1 text-xs font-semibold text-navy-800">
             {header.tahap_pagu
               ? (TAHAP_LABEL[header.tahap_pagu as TahapPagu] ?? header.tahap_pagu)
               : "—"}

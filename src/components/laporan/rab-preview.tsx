@@ -53,7 +53,7 @@ export function RabPreviewModal({
         </div>
       }
     >
-      <div className="overflow-hidden rounded-md border border-border bg-white">
+      <div className="overflow-hidden rounded-lg border border-border bg-white">
         <iframe
           ref={iframeRef}
           srcDoc={html ?? ""}

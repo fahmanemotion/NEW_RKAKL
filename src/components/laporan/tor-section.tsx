@@ -69,13 +69,13 @@ function SearchCombo({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm shadow-sm hover:bg-accent/40 focus:outline-none focus:ring-2 focus:ring-ring"
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-full border border-input bg-card px-4 text-left text-sm transition-colors hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring"
       >
         <span className="truncate">{current ? current.label : allLabel}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </button>
       {open && (
-        <div className="absolute left-0 z-50 mt-1 w-[min(560px,92vw)] overflow-hidden rounded-md border bg-card text-card-foreground shadow-lg">
+        <div className="absolute left-0 z-50 mt-1 w-[min(560px,92vw)] overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg">
           <div className="flex items-center gap-2 border-b px-2.5 py-1.5">
             <Search className="size-4 shrink-0 opacity-50" />
             <input
@@ -271,13 +271,13 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
   );
 
   return (
-    <Card className="border-t-4 border-t-amber-400 bg-amber-50/50 p-4 dark:border-t-amber-500 dark:bg-amber-950/20">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="grid size-9 place-items-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300">
+    <Card className="p-6">
+      <div className="mb-4 flex items-center gap-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
           <FileText className="size-5" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold">Cetak TOR / KAK per Komponen</h2>
+          <h2 className="text-base font-semibold">Cetak TOR / KAK per Komponen</h2>
           <p className="text-xs text-muted-foreground">
             Menghasilkan dokumen Word (hal. 1–2: sampul &amp; tabel identitas) otomatis per komponen.
           </p>
@@ -297,7 +297,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
       </label>
 
       {items.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-300/60 bg-amber-100/40 px-3 py-2 dark:border-amber-800/50 dark:bg-amber-950/20">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3">
           <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={onSaveTemplate} disabled={savingTmpl}>
             {savingTmpl ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             Simpan sebagai Template
@@ -361,11 +361,11 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
               <li key={k.id} className="flex items-center gap-2 px-3 py-1.5">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[13px]">
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{k.kode}</span>
+                    <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">{k.kode}</span>
                     <span className="truncate font-medium">{k.uraian}</span>
                     {tmplKeys.has(normKomp(k.uraian)) && (
                       <span
-                        className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+                        className="shrink-0 rounded-full bg-brand-100 px-1.5 py-0.5 text-[9px] font-medium leading-none text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
                         title="Ada template narasi tersimpan untuk komponen ini — akan dimuat otomatis saat Isi kosong"
                       >
                         template

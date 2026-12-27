@@ -85,15 +85,15 @@ export function KomponenVolForm({
     >
       <div className="space-y-3">
         {initial && (
-          <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            <span className="font-mono">{initial.kode}</span> — {initial.uraian}
+          <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            <span className="tabular-nums">{initial.kode}</span> — {initial.uraian}
           </p>
         )}
         <div className="flex gap-2">
           <div className="flex-1">
             <label className="mb-1 block text-xs font-medium text-muted-foreground">{volumeLabel}</label>
             {satuanOnly ? (
-              <div className="flex h-9 items-center rounded-md border border-dashed border-border bg-muted/40 px-3 text-sm">
+              <div className="flex h-9 items-center rounded-lg border border-dashed border-border bg-muted/40 px-3 text-sm">
                 {initial && initial.volume ? fmtN(initial.volume) : '0'}
                 <span className="ml-2 text-[11px] text-muted-foreground">(otomatis)</span>
               </div>

@@ -10,6 +10,7 @@ import {
   pilihTahun,
   punyaTahapSetelahnya,
   TAHAP_LABEL,
+  TAHAP_ORDER,
   type TahapPagu,
 } from "@/lib/tahap-pagu";
 
@@ -54,33 +55,41 @@ export function UsulanList({ rows }: { rows: UsulanListRow[] }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2.5">
-        <label
-          htmlFor="filter-tahun"
-          className="text-sm font-medium text-muted-foreground"
-        >
-          Tahun Anggaran
-        </label>
-        <Select
-          id="filter-tahun"
-          value={tahun ?? ""}
-          onChange={(e) =>
-            // Data semua tahun sudah ada di klien → cukup ganti URL, tanpa
-            // memuat ulang dari server.
-            window.history.replaceState(null, "", `?tahun=${e.target.value}`)
-          }
-          className="w-auto min-w-[130px]"
-        >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              TA {y}
-            </option>
-          ))}
-        </Select>
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-4">
+        <div>
+          <h2 className="text-base font-semibold">Tahap Pagu TA {tahun}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Klik salah satu tahap untuk mengisi rinciannya.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <label
+            htmlFor="filter-tahun"
+            className="text-sm font-medium text-muted-foreground"
+          >
+            Tahun Anggaran
+          </label>
+          <Select
+            id="filter-tahun"
+            value={tahun ?? ""}
+            onChange={(e) =>
+              // Data semua tahun sudah ada di klien → cukup ganti URL, tanpa
+              // memuat ulang dari server.
+              window.history.replaceState(null, "", `?tahun=${e.target.value}`)
+            }
+            className="w-auto min-w-[120px] font-medium"
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                TA {y}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
-      <Card className="divide-y divide-border">
+      <ul className="space-y-3">
         {rows
           .filter((u) => u.tahun_anggaran === tahun)
           .map((u) => {
@@ -91,29 +100,36 @@ export function UsulanList({ rows }: { rows: UsulanListRow[] }) {
             // dihapus (semua peran).
             const isDraft = u.status === "Draft";
             const canDelete = isDraft && !punyaTahapSetelahnya(u, rows);
+            const urutan = TAHAP_ORDER.indexOf(u.tahap_pagu as TahapPagu) + 1;
             return (
-              <div key={u.id} className="flex items-center hover:bg-accent">
+              <li
+                key={u.id}
+                className="group flex items-center rounded-xl bg-muted transition-colors hover:bg-accent"
+              >
                 <Link
                   href={`/penganggaran/${u.id}`}
-                  className="flex flex-1 items-center gap-4 p-4"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="flex-1">
-                    <div className="font-medium">{title}</div>
-                    <div className="text-xs text-muted-foreground">
+                  <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-card text-base font-bold tabular-nums text-primary sm:grid">
+                    {urutan || "–"}
+                  </span>
+                  <div className="min-w-0 flex-1 basis-48">
+                    <div className="truncate font-semibold text-heading">{title}</div>
+                    <div className="truncate text-xs text-muted-foreground">
                       {u.kegiatan?.nama_kegiatan
                         ? `${u.kegiatan.kode_kegiatan ?? ""} ${u.kegiatan.nama_kegiatan}`
                         : (u.program?.nama_program ?? "")}
                     </div>
-                    <div className="text-sm text-muted-foreground tabular-nums">
-                      {fmtRp(u.total_anggaran)}
-                    </div>
+                  </div>
+                  <div className="text-base font-bold tabular-nums">
+                    {fmtRp(u.total_anggaran)}
                   </div>
                   <Badge className={STATUS_COLOR[u.status as Status]}>
                     {u.status}
                   </Badge>
-                  <ChevronRight className="size-4 text-muted-foreground" />
+                  <ChevronRight className="hidden size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" />
                 </Link>
-                <div className="px-3">
+                <div className="pr-3">
                   <DeleteUsulanButton
                     id={u.id}
                     title={title}
@@ -125,10 +141,10 @@ export function UsulanList({ rows }: { rows: UsulanListRow[] }) {
                     }
                   />
                 </div>
-              </div>
+              </li>
             );
           })}
-      </Card>
-    </div>
+      </ul>
+    </Card>
   );
 }

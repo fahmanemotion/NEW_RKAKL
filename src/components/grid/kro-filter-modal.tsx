@@ -149,7 +149,7 @@ export function KroFilterModal({
             {dismissable ? (
               <Button variant="outline" onClick={tutup} disabled={busy}>Batal</Button>
             ) : (
-              <Link href={hrefKembali} className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent">
+              <Link href={hrefKembali} className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-accent">
                 Kembali ke daftar
               </Link>
             )}
@@ -165,7 +165,7 @@ export function KroFilterModal({
     >
       <div className="space-y-3">
         {ditolak.length > 0 && (
-          <p role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             <CircleX className="mt-0.5 size-4 shrink-0" />
             <span>
               Permintaan Anda ditolak oleh {[...new Set(ditolak.map((d) => d.oleh))].join(', ')}.
@@ -187,8 +187,8 @@ export function KroFilterModal({
           )}
         </div>
 
-        <div className="overflow-hidden rounded-md border border-border">
-          <div className="grid grid-cols-[1fr_64px] items-center border-b border-border bg-muted/50 px-3 py-2 text-xs font-semibold text-muted-foreground">
+        <div className="overflow-hidden rounded-xl border border-border">
+          <div className="grid grid-cols-[1fr_64px] items-center border-b border-border bg-muted px-4 py-2.5 text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
             <span>Kode</span>
             <span className="text-center">Pilih</span>
           </div>
@@ -205,7 +205,7 @@ export function KroFilterModal({
                 <label
                   key={o.id}
                   className={
-                    'grid grid-cols-[1fr_64px] items-center gap-2 border-b border-border px-3 py-2 last:border-b-0 ' +
+                    'grid grid-cols-[1fr_64px] items-center gap-2 border-b border-border px-4 py-2.5 transition-colors last:border-b-0 focus-within:bg-accent/50 ' +
                     (terkunci ? 'cursor-default' : 'cursor-pointer hover:bg-accent/50')
                   }
                 >
@@ -219,7 +219,7 @@ export function KroFilterModal({
                       </span>
                     )}
                     {pemakai && (
-                      <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                      <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-peach-700 dark:text-peach-300">
                         <UserRound className="size-3 shrink-0" />
                         {tunggu.has(o.id)
                           ? `Menunggu persetujuan ${pemakai}…`
@@ -232,11 +232,11 @@ export function KroFilterModal({
                   <span className="flex justify-center">
                     <span
                       className={
-                        'flex size-5 items-center justify-center rounded border ' +
+                        'flex size-5 items-center justify-center rounded-md border ' +
                         (!checked
-                          ? 'border-input bg-background'
+                          ? 'border-foreground/35 bg-card'
                           : pemakai
-                            ? 'border-amber-500 bg-amber-500 text-white'
+                            ? 'border-peach-400 bg-peach-400 text-navy-800'
                             : 'border-primary bg-primary text-primary-foreground')
                       }
                     >
