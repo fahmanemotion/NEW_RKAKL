@@ -15,10 +15,10 @@ export interface ImportUsulan {
   satkerNama: string;
 }
 
-const LEVELS = ["PROGRAM", "KEGIATAN", "KRO", "RO", "KOMPONEN", "SUB_KOMPONEN", "AKUN", "DETAIL"];
+const LEVELS = ["PROGRAM", "KEGIATAN", "KRO", "RO", "KOMPONEN", "SUB_KOMPONEN", "AKUN", "HEADER", "DETAIL"];
 const LABEL: Record<string, string> = {
   PROGRAM: "Program", KEGIATAN: "Kegiatan", KRO: "KRO", RO: "RO",
-  KOMPONEN: "Komponen", SUB_KOMPONEN: "Sub Komponen", AKUN: "Akun", DETAIL: "Detail",
+  KOMPONEN: "Komponen", SUB_KOMPONEN: "Sub Komponen", AKUN: "Akun", HEADER: "Header", DETAIL: "Detail",
 };
 
 export function KertasKerjaImport({ usulanList }: { usulanList: ImportUsulan[] }) {

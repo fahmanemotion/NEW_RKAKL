@@ -201,4 +201,40 @@ ok(res.skipped.orphanDetails===0,"tidak ada detail orphan pada contoh ini");
   ok(r2.nodes.filter(n=>n.level==="DETAIL").every(d=>{const p=byId.get(d.parentTempId); return p&&p.level==="AKUN";}),"semua detail (termasuk yang dibungkus) berada di bawah AKUN");
 }
 
+// Sub Komponen dua huruf (AA, AB, ...) & HEADER ">>" di bawah AKUN
+{
+  console.log("\nSub Komponen AA & HEADER:");
+  ok(levelOf("AA","x")==="SUB_KOMPONEN","AA = SUB_KOMPONEN");
+  ok(levelOf("KODE","URAIAN")===null,"judul tabel 'KODE' bukan SUB_KOMPONEN");
+  const kepala=[
+    row({1:"022.12",2:"Satker",21:1000}), row({1:"022.12.DL",2:"Program"}), row({1:"3996",2:"Keg"}),
+    row({1:"3996.DCB",2:"KRO"}), row({1:"3996.DCB.011",2:"RO"}), row({1:"601",2:"Dukungan"}),
+  ];
+  const r=parseKertasKerja([...kepala,
+    row({1:"Z",2:"Sub Z"}), row({1:"525112",2:"Belanja",32:"BLU",26:100}),
+    row({2:"- rincian Z",18:1,20:100,21:100}),
+    row({1:"AA",2:"Sub AA"}), row({1:"525112",2:"Belanja",32:"BLU",26:900}),
+    row({2:"- langsung awal",18:1,20:100,21:100}),
+    row({2:">> Perlengkapan Diklat",18:0,20:0,21:500}),
+    row({2:"- Papan Nama",18:2,20:100,21:200}), row({2:"- Topi",18:3,20:100,21:300}),
+    row({2:"- langsung sesudah header",18:1,20:100,21:100}),
+    row({2:">> Tanpa subtotal",18:0,20:0,21:0}),
+    row({2:"- Samir",18:1,20:200,21:200}),
+    row({2:"- > Paket bernilai",18:1,20:0,21:0}),
+  ]);
+  const id=new Map(r.nodes.map(n=>[n.tempId,n]));
+  const induk=(u)=>id.get(r.nodes.find(n=>n.uraian===u).parentTempId);
+  ok(r.counts.SUB_KOMPONEN===2 && r.counts.AKUN===2,"AA berdiri sendiri, akunnya tidak bergabung ke Z");
+  ok(r.counts.HEADER===2,"dua baris '>>' menjadi HEADER");
+  ok(r.nodes.filter(n=>n.level==="HEADER").every(h=>id.get(h.parentTempId).level==="AKUN"),"HEADER berada di bawah AKUN");
+  ok(induk("Papan Nama").uraian==="Perlengkapan Diklat" && induk("Topi").uraian==="Perlengkapan Diklat","rincian masuk ke HEADER-nya");
+  ok(induk("langsung awal").level==="AKUN" && induk("langsung sesudah header").level==="AKUN","detail di luar subtotal HEADER tetap langsung di bawah AKUN");
+  ok(induk("Samir").uraian==="Tanpa subtotal","HEADER tanpa subtotal memuat rincian sampai header/akun berikutnya");
+  ok(r.nodes.find(n=>n.uraian==="Topi").sumber_dana==="BLU" && r.nodes.find(n=>n.uraian==="Topi").jenis_belanja==="NON_OPS","detail dalam HEADER mewarisi sumber dana & kategori AKUN");
+  ok(r.total===1000,"subtotal HEADER tidak terhitung ganda");
+  const h=r.nodes.find(n=>n.level==="HEADER"); ok(h.volume===0&&h.harga===0&&h.jumlah===500,"HEADER: volume/harga 0, jumlah = Σ isinya");
+  const s=parseKertasKerja([...kepala,row({1:"A",2:"Sub"}),row({1:"525112",2:"Belanja",32:"BLU"}),row({2:">> Paket cetak",18:2,20:50,21:100})]);
+  ok(s.counts.HEADER===0 && s.counts.DETAIL===1 && s.total===100,"'>>' yang punya volume × harga tetap DETAIL (nilai tak hilang)");
+}
+
 console.log("\nHasil: "+pass+" lulus, "+fail+" gagal"); if(fail>0)process.exit(1);
