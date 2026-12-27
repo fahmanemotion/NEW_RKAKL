@@ -1,8 +1,6 @@
 'use client';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   Loader2, Mail, Lock, Eye, EyeOff, ArrowRight,
   ShieldCheck, BarChart3, FileSpreadsheet, Waves, Sailboat, Compass, Anchor,
@@ -13,11 +11,7 @@ import { Button, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme';
 import { Brand } from '@/components/shell/brand';
 
-const schema = z.object({
-  email: z.string().email('Email tidak valid'),
-  password: z.string().min(6, 'Minimal 6 karakter'),
-});
-type FormValues = z.infer<typeof schema>;
+type FormValues = { email: string; password: string };
 
 const FEATURES = [
   { icon: BarChart3, t: 'Penyusunan RKA-KL hierarkis', d: 'Struktur Program → KRO → Detail ala SAKTI.' },
@@ -152,9 +146,7 @@ export default function LoginPage() {
       createClient().auth.signOut().catch(() => { /* abaikan */ });
     }
   }, []);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-  });
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>();
 
   async function onSubmit(values: FormValues) {
     setErr(null);
@@ -325,7 +317,7 @@ export default function LoginPage() {
                 <label className="mb-1.5 block text-sm font-medium">Email</label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input type="email" autoComplete="email" placeholder="operator@satker.go.id" className="h-12 pl-11" {...register('email')} />
+                  <Input type="email" autoComplete="email" placeholder="operator@satker.go.id" className="h-12 pl-11" {...register('email', { required: 'Email wajib diisi', pattern: { value: /^\S+@\S+\.\S+$/, message: 'Email tidak valid' } })} />
                 </div>
                 {errors.email && <p className="mt-1 text-xs text-destructive">{errors.email.message}</p>}
               </div>
@@ -339,7 +331,7 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     placeholder="••••••••"
                     className="h-12 pl-11 pr-12"
-                    {...register('password')}
+                    {...register('password', { required: 'Password wajib diisi' })}
                   />
                   <button
                     type="button"
