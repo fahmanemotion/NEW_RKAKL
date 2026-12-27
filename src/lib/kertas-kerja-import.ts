@@ -6,7 +6,12 @@
 //   • lama : 3996.AEC.002  (3 segmen)
 //   • baru : 3996.AE002    (2 segmen: 2 huruf + 3 angka)
 // Detail dikenali dari KODE kosong + uraian (dengan/atau tanpa awalan "-"),
-// dan hanya bila berada di bawah AKUN.
+// dan hanya bila berada di bawah AKUN (langsung atau lewat HEADER).
+//
+// HEADER (pengelompok di bawah AKUN) dikenali dari uraian berawalan ">>" tanpa
+// nilai volume × harga — sesuai hasil ekspor modul Review. Detail sesudahnya
+// masuk ke HEADER tsb sampai subtotalnya terpenuhi, atau sampai HEADER/AKUN
+// berikutnya.
 //
 // DEDUP: node berkode sama pada induk yang sama (Program..Akun) DIGABUNG menjadi
 // satu — anak-anaknya diakumulasikan — sehingga tidak ada data terduplikat dan
@@ -43,7 +48,7 @@ export interface KKImportResult {
 
 const ORDER: Record<string, number> = {
   PROGRAM: 0, KEGIATAN: 1, KRO: 2, RO: 3,
-  KOMPONEN: 4, SUB_KOMPONEN: 5, AKUN: 6, DETAIL: 7,
+  KOMPONEN: 4, SUB_KOMPONEN: 5, AKUN: 6, HEADER: 6.5, DETAIL: 7,
 };
 const SEG_COLS: [number, number][] = [[4, 5], [7, 8], [10, 11], [13, 14], [16, 17]];
 const MERGE_LEVELS = new Set(["PROGRAM", "KEGIATAN", "KRO", "RO", "KOMPONEN", "SUB_KOMPONEN", "AKUN"]);
@@ -66,7 +71,7 @@ export function levelOf(kode: string, uraian: string): string | null {
     if (/^\d{6}$/.test(kode)) return "AKUN";
     if (/^\d{4}$/.test(kode)) return "KEGIATAN";
     if (/^\d{3}$/.test(kode)) return "KOMPONEN";
-    if (/^[A-Z]$/.test(kode)) return "SUB_KOMPONEN";
+    if (/^[A-Z]{1,3}$/.test(kode)) return "SUB_KOMPONEN"; // A..Z, lalu AA, AB, ...
     return null;
   }
   if (s.length === 2) {
@@ -80,6 +85,12 @@ export function levelOf(kode: string, uraian: string): string | null {
     return /^\d+$/.test(s[1]) ? "PROGRAM" : "RO";   // 022.12.DL ; 3996.AEC.002 (lama)
   }
   return null;
+}
+
+/** Baris judul kelompok (">> Perlengkapan Diklat") — bukan rincian bernilai. */
+function isHeaderRow(row: unknown[], uraian: string): boolean {
+  if (!/^[\s-]*>>/.test(uraian)) return false;
+  return (num(row[18]) ?? 0) * (num(row[20]) ?? 0) === 0;
 }
 
 function jenisBelanja(row: unknown[]): string {
@@ -168,6 +179,9 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
   const roots: TNode[] = [];
   const rootByKey = new Map<string, TNode>();
   const stack: TNode[] = [];
+  // Subtotal tiap HEADER menurut file (kolom Jumlah) → penanda batas isinya.
+  const headerSubtotal = new Map<TNode, number>();
+  const isiHeader = (h: TNode) => h.children.reduce((s, c) => s + c.jumlah, 0);
   let seq = 0;
   let started = false;
   let skipPreProgram = 0;
@@ -184,8 +198,9 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
     const row = raw ?? [];
     const kode = ct(row[1]);
     const uraianRaw = ct(row[2]);
-    const lv = levelOf(kode, uraianRaw);
+    let lv = levelOf(kode, uraianRaw);
     if (!lv || lv === "UNIT") continue;
+    if (lv === "DETAIL" && isHeaderRow(row, uraianRaw)) lv = "HEADER";
 
     if (!started) {
       if (lv === "PROGRAM") started = true;
@@ -228,10 +243,36 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
       }
     }
 
-    const parent = stack.length ? stack[stack.length - 1] : null;
+    let parent = stack.length ? stack[stack.length - 1] : null;
+
+    if (lv === "HEADER") {
+      if (!parent || parent.level !== "AKUN") continue; // isinya dilaporkan sbg orphan
+      // Nilai awal sama dengan addHeader(): kode "", volume/harga 0.
+      const node = mk("HEADER", "", uraianRaw.replace(/^[\s>-]+/, "").trim());
+      node.volume = 0;
+      node.harga = 0;
+      node.parent = parent;
+      headerSubtotal.set(node, num(row[21]) ?? 0);
+      parent.children.push(node);
+      stack.push(node);
+      continue;
+    }
 
     if (lv === "DETAIL") {
-      if (!parent || parent.level !== "AKUN") { skipOrphanDetail++; continue; }
+      // Subtotal HEADER sudah terpenuhi → rincian bernilai berikutnya adalah
+      // detail LANGSUNG di bawah AKUN, bukan anggota HEADER.
+      if (parent?.level === "HEADER" && (num(row[21]) ?? 0) !== 0) {
+        const subtotal = headerSubtotal.get(parent) ?? 0;
+        if (subtotal > 0 && isiHeader(parent) >= subtotal - 0.5) {
+          stack.pop();
+          parent = stack[stack.length - 1] ?? null;
+        }
+      }
+      if (!parent || (parent.level !== "AKUN" && parent.level !== "HEADER")) {
+        skipOrphanDetail++;
+        continue;
+      }
+      const akun = parent.level === "HEADER" ? parent.parent : parent;
       const node = mk("DETAIL", null, uraianRaw.replace(/^[\s-]+/, "").trim());
       const segs: { qty: number; sat: string }[] = [];
       for (const [cq, cs] of SEG_COLS) {
@@ -244,8 +285,8 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
       node.satuan = ct(row[19]) || null;
       node.harga = num(row[20]);
       node.jumlah = num(row[21]) ?? 0;
-      node.sumber_dana = parent.sumber_dana ?? null;
-      node.jenis_belanja = parent.jenis_belanja ?? "OPS";
+      node.sumber_dana = akun?.sumber_dana ?? null;
+      node.jenis_belanja = akun?.jenis_belanja ?? "OPS";
       parent.children.push(node);
       stack.push(node);
       continue;
@@ -284,9 +325,10 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
 
   const nodes: KKImportNode[] = [];
   const counts: Record<string, number> = {
-    PROGRAM: 0, KEGIATAN: 0, KRO: 0, RO: 0, KOMPONEN: 0, SUB_KOMPONEN: 0, AKUN: 0, DETAIL: 0,
+    PROGRAM: 0, KEGIATAN: 0, KRO: 0, RO: 0, KOMPONEN: 0, SUB_KOMPONEN: 0, AKUN: 0, HEADER: 0, DETAIL: 0,
   };
   const walk = (n: TNode, parentTempId: string | null) => {
+    if (n.level === "HEADER") n.jumlah = isiHeader(n);
     nodes.push({
       tempId: n.tempId, parentTempId, level: n.level, kode: n.kode, uraian: n.uraian,
       volume: n.volume, satuan: n.satuan, harga: n.harga, jumlah: n.jumlah,

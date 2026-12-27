@@ -8,6 +8,9 @@ const LEVEL_DEPTH: Record<string, number> = {
   KOMPONEN: 4, SUB_KOMPONEN: 5, AKUN: 6, HEADER: 6.5, DETAIL: 7,
 };
 
+/** Urutan sisip induk→anak; diturunkan dari LEVEL_DEPTH agar HEADER (6.5) ikut. */
+const DEPTHS = [...new Set(Object.values(LEVEL_DEPTH))].sort((a, b) => a - b);
+
 export interface ImportResult {
   ok: boolean;
   inserted?: number;
@@ -252,7 +255,7 @@ export async function importKertasKerjaAction(
 
     // 4) Sisipkan per kedalaman (induk sebelum anak), per potongan 500.
     let inserted = 0;
-    for (let d = 0; d <= 7; d++) {
+    for (const d of DEPTHS) {
       const batch = recs
         .filter((r) => r.depth === d)
         .map(({ depth: _omit, ...rest }) => rest);
