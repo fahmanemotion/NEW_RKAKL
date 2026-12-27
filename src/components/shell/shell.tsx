@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, LogOut, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase';
-import { cn } from '@/lib/utils';
+import { cn, initials } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme';
 import { Brand } from './brand';
 import { NAV, navForRole, type NavItem } from './nav';
@@ -14,11 +14,6 @@ import type { CurrentUser } from '@/lib/auth';
 
 const LIPAT_KEY = 'sippt:sidebar_lipat';
 const GROUPS: NavItem['group'][] = ['Menu', 'Administrasi'];
-
-function initials(nama: string | null) {
-  const kata = (nama ?? '').trim().split(/\s+/).filter(Boolean);
-  return ((kata[0]?.[0] ?? '') + (kata[1]?.[0] ?? '')).toUpperCase() || '?';
-}
 
 export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satkerLogo?: string | null; children: React.ReactNode }) {
   const pathname = usePathname();

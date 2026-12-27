@@ -1,7 +1,7 @@
 import type { RoleName } from '@/lib/constants';
 import {
   LayoutDashboard, FileSpreadsheet, ClipboardCheck, LineChart,
-  Database, Users, FileText, type LucideIcon,
+  Database, Users, FileText, History, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { label: 'Laporan',      href: '/laporan',      icon: FileText,        group: 'Menu', roles: ['Administrator', 'Operator', 'Pimpinan'] },
   { label: 'Referensi',    href: '/referensi',    icon: Database,        group: 'Administrasi', roles: ['Administrator'] },
   { label: 'Pengguna',     href: '/pengguna',     icon: Users,           group: 'Administrasi', roles: ['Administrator'] },
+  { label: 'Aktivitas',    href: '/aktivitas',    icon: History,         group: 'Administrasi', roles: ['Administrator'] },
 ];
 
 export function navForRole(role: RoleName | null): NavItem[] {
