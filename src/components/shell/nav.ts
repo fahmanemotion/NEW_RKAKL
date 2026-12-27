@@ -19,9 +19,9 @@ export const NAV: NavItem[] = [
   { label: 'Monitoring',   href: '/monitoring',   icon: LineChart,       group: 'Menu', roles: ['Administrator', 'Pimpinan'] },
   // Operator menyusun TOR & RAB serta mengimpor kertas kerja dari menu Laporan.
   { label: 'Laporan',      href: '/laporan',      icon: FileText,        group: 'Menu', roles: ['Administrator', 'Operator', 'Pimpinan'] },
+  { label: 'Aktivitas',    href: '/aktivitas',    icon: History,         group: 'Menu', roles: ['Administrator'] },
   { label: 'Referensi',    href: '/referensi',    icon: Database,        group: 'Administrasi', roles: ['Administrator'] },
   { label: 'Pengguna',     href: '/pengguna',     icon: Users,           group: 'Administrasi', roles: ['Administrator'] },
-  { label: 'Aktivitas',    href: '/aktivitas',    icon: History,         group: 'Administrasi', roles: ['Administrator'] },
 ];
 
 export function navForRole(role: RoleName | null): NavItem[] {

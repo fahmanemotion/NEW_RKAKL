@@ -89,7 +89,7 @@ export function AktivitasClient() {
     <div className="space-y-5">
       <PageHero
         icon={<History />}
-        eyebrow="Administrasi"
+        eyebrow="Input Anggaran"
         title="Riwayat Aktivitas"
         description="Pantau perubahan yang dilakukan pengguna di menu input anggaran: siapa, kapan, bagian mana, dan apa yang diubah."
       />
