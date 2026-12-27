@@ -55,6 +55,17 @@ ok(det.volume===9 && det.satuan==="buah" && det.harga===55000 && det.jumlah===49
 ok(det.sumber_dana==="BLU" && det.jenis_belanja==="NON_OPS","detail mewarisi sumber BLU + NON_OPS dari akun");
 const spanduk=res.nodes.find(n=>n.uraian==="Spanduk");
 ok(spanduk && spanduk.level==="DETAIL" && spanduk.segments===null,"detail '- Spanduk' (lama) dikenali, segmen null");
+// Belanja Modal (kolom 27) = Non Operasional; dulu terlewat sehingga SBSN terbaca OPS.
+{
+  const induk = [row({1:"022.12.DL",2:"Program"}),row({1:"3996",2:"Keg"}),row({1:"3996.RBJ",2:"KRO"}),row({1:"3996.RBJ.002",2:"RO"}),row({1:"051",2:"Prasarana"}),row({1:"A",2:"Sub"})];
+  const m = parseKertasKerja([...induk,
+    row({1:"533111",2:"Modal Gedung",21:900,27:900,32:"SBSN"}), row({2:"Fisik",18:1,19:"pkt",20:900,21:900}),
+    row({1:"521111",2:"Keperluan Kantor",21:50,23:50,32:"RM"}), row({2:"ATK",18:1,19:"pkt",20:50,21:50}),
+  ]).nodes;
+  const jenis = (u) => m.find(n=>n.uraian===u)?.jenis_belanja;
+  ok(jenis("Modal Gedung")==="NON_OPS" && jenis("Fisik")==="NON_OPS","belanja modal SBSN (akun & detail) = NON_OPS");
+  ok(jenis("Keperluan Kantor")==="OPS" && jenis("ATK")==="OPS","barang operasional tetap OPS");
+}
 // ketiga detail menempel ke satu akun yang sama (hasil merge)
 const akunIds=new Set(res.nodes.filter(n=>n.level==="DETAIL").map(n=>n.parentTempId));
 ok(akunIds.size===1,"3 detail menempel pada SATU akun (hasil gabung)");

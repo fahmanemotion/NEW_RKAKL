@@ -14,7 +14,8 @@
 //
 // Tata letak kolom (indeks 0-based, SheetJS header:1):
 //   1=KODE, 2=URAIAN, segmen (4,5)(7,8)(10,11)(13,14)(16,17),
-//   18=Vol, 19=Satuan, 20=Harga, 21=Jumlah, 22..27=ops/non-ops, 32=Sumber Dana.
+//   18=Vol, 19=Satuan, 20=Harga, 21=Jumlah, 22..24=Operasional,
+//   25..27=Non Operasional (Barang RM, Barang BLU, Modal), 32=Sumber Dana.
 
 export interface KKImportNode {
   tempId: string;
@@ -84,7 +85,7 @@ export function levelOf(kode: string, uraian: string): string | null {
 
 function jenisBelanja(row: unknown[]): string {
   const ops = (num(row[22]) ?? 0) + (num(row[23]) ?? 0) + (num(row[24]) ?? 0);
-  const nonops = (num(row[25]) ?? 0) + (num(row[26]) ?? 0);
+  const nonops = (num(row[25]) ?? 0) + (num(row[26]) ?? 0) + (num(row[27]) ?? 0);
   return nonops > ops ? "NON_OPS" : "OPS";
 }
 
