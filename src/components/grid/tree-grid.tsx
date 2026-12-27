@@ -128,7 +128,7 @@ export function TreeGrid({
                             "inline-flex size-4 items-center justify-center rounded-[5px] border align-middle",
                             checked
                               ? "border-primary bg-primary text-primary-foreground"
-                              : "border-input bg-background hover:border-primary",
+                              : "border-foreground bg-card hover:border-primary",
                           )}
                         >
                           {checked && <Check className="size-3" strokeWidth={3} />}
