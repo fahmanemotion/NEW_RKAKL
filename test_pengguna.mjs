@@ -9,6 +9,7 @@ import {
   isSelfRoleChange,
   ALL_ROLES,
 } from "./src/lib/pengguna-utils.ts";
+import { navForRole } from "./src/components/shell/nav.ts";
 
 let pass = 0,
   fail = 0;
@@ -90,6 +91,17 @@ ok(canManageTarget("u1", "u1") === false, "tidak boleh kelola akun sendiri");
 ok(isSelfRoleChange("u1", "u1", "r1", "r2") === true, "ubah role diri sendiri → terdeteksi");
 ok(isSelfRoleChange("u1", "u1", "r1", "r1") === false, "role sama → bukan perubahan");
 ok(isSelfRoleChange("u2", "u1", "r2", "r1") === false, "target bukan diri → bukan self-change");
+
+console.log("menu per peran:");
+{
+  const menu = (peran) => navForRole(peran).map((n) => n.label).join(", ");
+  ok(menu("Operator") === "Dashboard, Penganggaran, Review, Laporan", "Operator: Dashboard, Penganggaran, Review, Laporan");
+  ok(!/Referensi|Pengguna/.test(menu("Operator") + menu("Reviewer") + menu("Pimpinan")), "Referensi & Pengguna hanya untuk Administrator");
+  ok(menu("Reviewer") === "Dashboard, Review", "Reviewer: Dashboard, Review");
+  ok(menu("Pimpinan") === "Dashboard, Monitoring, Laporan", "Pimpinan: Dashboard, Monitoring, Laporan");
+  ok(navForRole("Administrator").length === 7, "Administrator: semua menu");
+  ok(menu(null) === "Dashboard", "tanpa peran: hanya Dashboard");
+}
 
 console.log("\nHasil: " + pass + " lulus, " + fail + " gagal");
 if (fail > 0) process.exit(1);

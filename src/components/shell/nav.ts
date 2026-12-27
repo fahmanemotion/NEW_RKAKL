@@ -15,9 +15,10 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard, group: 'Menu', roles: ['Administrator', 'Operator', 'Reviewer', 'Pimpinan'] },
   { label: 'Penganggaran', href: '/penganggaran', icon: FileSpreadsheet, group: 'Menu', roles: ['Administrator', 'Operator'] },
-  { label: 'Review',       href: '/review',       icon: ClipboardCheck,  group: 'Menu', roles: ['Administrator', 'Reviewer'] },
+  { label: 'Review',       href: '/review',       icon: ClipboardCheck,  group: 'Menu', roles: ['Administrator', 'Operator', 'Reviewer'] },
   { label: 'Monitoring',   href: '/monitoring',   icon: LineChart,       group: 'Menu', roles: ['Administrator', 'Pimpinan'] },
-  { label: 'Laporan',      href: '/laporan',      icon: FileText,        group: 'Menu', roles: ['Administrator', 'Pimpinan'] },
+  // Operator menyusun TOR & RAB serta mengimpor kertas kerja dari menu Laporan.
+  { label: 'Laporan',      href: '/laporan',      icon: FileText,        group: 'Menu', roles: ['Administrator', 'Operator', 'Pimpinan'] },
   { label: 'Referensi',    href: '/referensi',    icon: Database,        group: 'Administrasi', roles: ['Administrator'] },
   { label: 'Pengguna',     href: '/pengguna',     icon: Users,           group: 'Administrasi', roles: ['Administrator'] },
 ];
