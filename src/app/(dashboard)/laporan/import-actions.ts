@@ -1,12 +1,8 @@
 "use server";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { createServerSupabase } from "@/lib/supabase-server";
 import type { KKImportNode } from "@/lib/kertas-kerja-import";
-
-const LEVEL_DEPTH: Record<string, number> = {
-  PROGRAM: 0, KEGIATAN: 1, KRO: 2, RO: 3,
-  KOMPONEN: 4, SUB_KOMPONEN: 5, AKUN: 6, HEADER: 6.5, DETAIL: 7,
-};
 
 export interface ImportResult {
   ok: boolean;
@@ -17,6 +13,9 @@ export interface ImportResult {
   refLinked?: number;
   refCreated?: number;
   refFailed?: number;
+  /** Isi TOR yang terpasang kembali, dan yang komponennya tidak ada lagi di berkas. */
+  tor?: number;
+  torLepas?: number;
   error?: string;
 }
 
@@ -37,7 +36,7 @@ function akunKategori(kode: string): string {
 
 /**
  * Ganti seluruh rincian sebuah usulan dengan hasil parse Kertas Kerja.
- * Menghapus struktur lama lalu menyisipkan struktur baru (service-role).
+ * Referensi dicatat dulu (service-role), lalu rincian diganti dalam satu transaksi.
  *
  * REKONSILIASI REFERENSI: tiap node struktural (PROGRAM→KOMPONEN + AKUN)
  * dicocokkan ke tabel master. Kode yang SUDAH ada dipakai ulang (dedup, tak
@@ -57,26 +56,24 @@ export async function importKertasKerjaAction(
     if (!nodes || nodes.length === 0) throw new Error("Tidak ada data untuk diimpor.");
 
     const sb = createAdminClient() as unknown as { from: (t: string) => any };
+    const akses = (await createServerSupabase()) as unknown as {
+      from: (t: string) => any;
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }>;
+    };
 
-    const { data: target } = await sb
+    const { data: target } = await akses
       .from("usulan_anggaran")
       .select("id, satker_id, status")
       .eq("id", usulanId)
       .single();
     if (!target) throw new Error("Usulan tujuan tidak ditemukan.");
 
-    const isAdmin = user.role === "Administrator";
-    if (!isAdmin && target.satker_id !== user.satker_id)
-      throw new Error("Anda tidak berhak mengubah usulan ini.");
+    const boleh = user.role === "Administrator" || (user.role === "Operator" && target.satker_id === user.satker_id);
+    if (!boleh) throw new Error("Anda tidak berhak mengubah usulan ini.");
+    if (target.status !== "Draft")
+      throw new Error(`Usulan ini berstatus ${target.status} dan terkunci. Klik Buka Final di menu Penganggaran lebih dulu.`);
 
-    // 1) Hapus struktur lama (cascade lewat FK parent_id).
-    const { error: delErr } = await sb
-      .from("usulan_struktur")
-      .delete()
-      .eq("usulan_id", usulanId);
-    if (delErr) throw new Error(delErr.message);
-
-    // 2) Rekonsiliasi REFERENSI (get-or-create, top-down). ---------------------
+    // 1) Rekonsiliasi REFERENSI (get-or-create, top-down). ---------------------
     let refLinked = 0;
     let refCreated = 0;
     let refFailed = 0;
@@ -221,18 +218,17 @@ export async function importKertasKerjaAction(
       refIdByTempId.set(n.tempId, refId);
     }
 
-    // 3) Petakan tempId → uuid, urutan per induk.
+    // 2) Petakan tempId → uuid, urutan per induk.
     const idMap = new Map<string, string>();
     for (const n of nodes) idMap.set(n.tempId, crypto.randomUUID());
     const urutByParent = new Map<string, number>();
 
-    const recs = nodes.map((n) => {
+    const baris = nodes.map((n) => {
       const pkey = n.parentTempId ?? "__root__";
       const u = urutByParent.get(pkey) ?? 0;
       urutByParent.set(pkey, u + 1);
       return {
         id: idMap.get(n.tempId)!,
-        usulan_id: usulanId,
         parent_id: n.parentTempId ? idMap.get(n.parentTempId)! : null,
         level: n.level,
         referensi_id: refIdByTempId.get(n.tempId) ?? null,
@@ -241,57 +237,31 @@ export async function importKertasKerjaAction(
         volume: n.volume,
         satuan: n.satuan,
         harga: n.harga,
-        jumlah: n.jumlah ?? 0,
         sumber_dana: n.sumber_dana,
         jenis_belanja: n.jenis_belanja,
         volume_rincian: n.segments ?? null,
         urutan: u,
-        depth: LEVEL_DEPTH[n.level] ?? 0,
       };
     });
 
-    // 4) Sisipkan per kedalaman (induk sebelum anak), per potongan 500.
-    let inserted = 0;
-    for (let d = 0; d <= 7; d++) {
-      const batch = recs
-        .filter((r) => r.depth === d)
-        .map(({ depth: _omit, ...rest }) => rest);
-      for (let i = 0; i < batch.length; i += 500) {
-        const chunk = batch.slice(i, i + 500);
-        const { error } = await sb.from("usulan_struktur").insert(chunk);
-        if (error) throw new Error(error.message);
-        inserted += chunk.length;
-      }
-    }
-
-    // 5) Bersihkan klaim KRO (data segar untuk input paralel).
-    await sb
-      .from("usulan_struktur")
-      .update({ dikerjakan_oleh: null, dikerjakan_oleh_nama: null, dikerjakan_pada: null })
-      .eq("usulan_id", usulanId)
-      .eq("level", "KRO");
-
-    // 6) total_anggaran TIDAK ditulis manual di sini. Trigger rollup DB sudah
-    // menyetelnya = Σ (vol×harga) tiap DETAIL — BASIS SAMA yang dipakai editor,
-    // dashboard, & review. Menuliskan Σ jumlah dari FILE (yang bisa BEDA dari
-    // vol×harga — mis. gaji/tunjangan pada Pagu Kebutuhan) dulu membuat angka di
-    // DAFTAR usulan tak sinkron dengan modul lain. Cukup simpan total_header
-    // (angka header SAKTI) untuk rujukan, lalu BACA total_anggaran hasil rollup.
-    await sb
-      .from("usulan_anggaran")
-      .update({ total_header: fileTotal || null })
-      .eq("id", usulanId);
-    const { data: uaAfter } = await sb
-      .from("usulan_anggaran")
-      .select("total_anggaran")
-      .eq("id", usulanId)
-      .single();
-    const total = Number((uaAfter as { total_anggaran?: number } | null)?.total_anggaran) || 0;
+    // 3) Ganti rincian dalam SATU transaksi database: bila gagal, rincian lama
+    // utuh. Dijalankan sebagai pengguna (bukan service-role) agar database ikut
+    // memeriksa hak akses & status Draft. Total dihitung dari Σ (vol×harga) tiap
+    // DETAIL, basis yang sama dengan editor, dashboard, dan review.
+    const { data: hasil, error } = await akses.rpc("ganti_struktur_usulan", {
+      p_usulan: usulanId,
+      p_baris: baris,
+      p_total_header: fileTotal || null,
+    });
+    if (error) throw new Error(error.message);
 
     const counts: Record<string, number> = {};
     for (const n of nodes) counts[n.level] = (counts[n.level] ?? 0) + 1;
 
-    return { ok: true, inserted, counts, total, refLinked, refCreated, refFailed };
+    return {
+      ok: true, counts, refLinked, refCreated, refFailed,
+      inserted: hasil.baris, total: Number(hasil.total) || 0, tor: hasil.tor, torLepas: hasil.tor_lepas,
+    };
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }

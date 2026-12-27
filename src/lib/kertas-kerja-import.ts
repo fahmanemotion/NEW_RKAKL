@@ -173,6 +173,7 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
   let started = false;
   let skipPreProgram = 0;
   let skipOrphanDetail = 0;
+  let kelompok: { akun: TNode; header: TNode; sisa: number } | null = null;
 
   const mk = (lv: string, kode: string | null, uraian: string): TNode => ({
     tempId: "n" + ++seq, level: lv, kode, uraian,
@@ -233,6 +234,15 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
 
     if (lv === "DETAIL") {
       if (!parent || parent.level !== "AKUN") { skipOrphanDetail++; continue; }
+      // ">> Judul" = HEADER (pengelompok). Nilainya hanya jumlah detail di bawahnya,
+      // jadi detail berikutnya masuk ke sana sampai jumlah itu terpenuhi.
+      if (/^\s*>>/.test(uraianRaw)) {
+        const header = mk("HEADER", null, uraianRaw.replace(/^[\s>]+/, "").trim());
+        parent.children.push(header);
+        const nilai = num(row[21]) ?? 0;
+        kelompok = { akun: parent, header, sisa: nilai > 0 ? nilai : Infinity };
+        continue;
+      }
       const node = mk("DETAIL", null, uraianRaw.replace(/^[\s-]+/, "").trim());
       const segs: { qty: number; sat: string }[] = [];
       for (const [cq, cs] of SEG_COLS) {
@@ -247,7 +257,10 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
       node.jumlah = num(row[21]) ?? 0;
       node.sumber_dana = parent.sumber_dana ?? null;
       node.jenis_belanja = parent.jenis_belanja ?? "OPS";
-      parent.children.push(node);
+      if (kelompok?.akun === parent && kelompok.sisa >= 0.5) {
+        kelompok.header.children.push(node);
+        kelompok.sisa -= node.jumlah;
+      } else parent.children.push(node);
       stack.push(node);
       continue;
     }
@@ -285,7 +298,7 @@ export function parseKertasKerja(aoa0: unknown[][]): KKImportResult {
 
   const nodes: KKImportNode[] = [];
   const counts: Record<string, number> = {
-    PROGRAM: 0, KEGIATAN: 0, KRO: 0, RO: 0, KOMPONEN: 0, SUB_KOMPONEN: 0, AKUN: 0, DETAIL: 0,
+    PROGRAM: 0, KEGIATAN: 0, KRO: 0, RO: 0, KOMPONEN: 0, SUB_KOMPONEN: 0, AKUN: 0, HEADER: 0, DETAIL: 0,
   };
   const walk = (n: TNode, parentTempId: string | null) => {
     nodes.push({

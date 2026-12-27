@@ -15,17 +15,17 @@ export interface ImportUsulan {
   satkerNama: string;
 }
 
-const LEVELS = ["PROGRAM", "KEGIATAN", "KRO", "RO", "KOMPONEN", "SUB_KOMPONEN", "AKUN", "DETAIL"];
+const LEVELS = ["PROGRAM", "KEGIATAN", "KRO", "RO", "KOMPONEN", "SUB_KOMPONEN", "AKUN", "HEADER", "DETAIL"];
 const LABEL: Record<string, string> = {
   PROGRAM: "Program", KEGIATAN: "Kegiatan", KRO: "KRO", RO: "RO",
-  KOMPONEN: "Komponen", SUB_KOMPONEN: "Sub Komponen", AKUN: "Akun", DETAIL: "Detail",
+  KOMPONEN: "Komponen", SUB_KOMPONEN: "Sub Komponen", AKUN: "Akun", HEADER: "Header", DETAIL: "Detail",
 };
 
 /** `usulanList` hanya berisi usulan pada `tahun` yang sedang dibuka di halaman Laporan. */
 export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsulan[]; tahun: number | null }) {
   const [dipilih, setDipilih] = React.useState("");
   // Pilihan dari tahun lain gugur begitu tahunnya diganti, agar tidak salah sasaran.
-  const target = usulanList.some((u) => u.id === dipilih) ? dipilih : "";
+  const target = usulanList.some((u) => u.id === dipilih && u.status === "Draft") ? dipilih : "";
   const [parsed, setParsed] = React.useState<KKImportResult | null>(null);
   const [fileName, setFileName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -36,6 +36,8 @@ export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsu
     refLinked: number;
     refCreated: number;
     refFailed: number;
+    tor: number;
+    torLepas: number;
   } | null>(null);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -80,6 +82,8 @@ export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsu
         refLinked: res.refLinked ?? 0,
         refCreated: res.refCreated ?? 0,
         refFailed: res.refFailed ?? 0,
+        tor: res.tor ?? 0,
+        torLepas: res.torLepas ?? 0,
       });
       setParsed(null);
       setFileName("");
@@ -112,8 +116,8 @@ export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsu
           <Select value={target} onChange={(e) => setDipilih(e.target.value)} className="w-full">
             <option value="">— pilih usulan —</option>
             {usulanList.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.tahun} · {u.tahap} · {u.satkerNama} ({u.status})
+              <option key={u.id} value={u.id} disabled={u.status !== "Draft"}>
+                {u.tahun} · {u.tahap} · {u.satkerNama} ({u.status}{u.status !== "Draft" && ", terkunci"})
               </option>
             ))}
           </Select>
@@ -186,6 +190,8 @@ export function KertasKerjaImport({ usulanList, tahun }: { usulanList: ImportUsu
             {" "}Referensi: <strong>{done.refLinked}</strong> kode dipakai ulang,{" "}
             <strong>{done.refCreated}</strong> kode baru dibuat
             {done.refFailed > 0 && <> · {done.refFailed} gagal ditautkan</>}.
+            {done.tor > 0 && <> Isi TOR pada <strong>{done.tor}</strong> komponen tetap dipertahankan.</>}
+            {done.torLepas > 0 && <> Isi TOR pada <strong>{done.torLepas}</strong> komponen terhapus karena komponennya tidak ada lagi di berkas ini.</>}
             {" "}Buka modul Penganggaran atau pilih usulan di bawah untuk melihat kertas kerja &amp; RAB-nya.
           </span>
         </div>

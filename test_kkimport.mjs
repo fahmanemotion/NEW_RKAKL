@@ -66,6 +66,22 @@ ok(spanduk && spanduk.level==="DETAIL" && spanduk.segments===null,"detail '- Spa
   ok(jenis("Modal Gedung")==="NON_OPS" && jenis("Fisik")==="NON_OPS","belanja modal SBSN (akun & detail) = NON_OPS");
   ok(jenis("Keperluan Kantor")==="OPS" && jenis("ATK")==="OPS","barang operasional tetap OPS");
 }
+// ">> Judul" = HEADER; dulu terbaca sebagai detail bernilai Rp 0 dan total pratinjau terhitung dua kali.
+{
+  const p = parseKertasKerja([row({1:"022.12.DL",2:"Program"}),row({1:"3996",2:"Keg"}),row({1:"3996.RBJ",2:"KRO"}),row({1:"3996.RBJ.002",2:"RO"}),row({1:"051",2:"Komp"}),row({1:"A",2:"Sub"}),
+    row({1:"525112",2:"Barang",21:1000,26:1000,32:"BLU"}),
+    row({2:"- Lepas awal",18:1,20:100,21:100}),
+    row({2:">> Yudisium",18:0,20:0,21:300}), row({2:"- Map",18:2,20:100,21:200}), row({2:"- Buku",18:1,20:100,21:100}),
+    row({2:"- Lepas akhir",18:1,20:50,21:50}),
+    row({2:">> Wisuda",18:0,20:0,21:550}), row({2:"- Toga",18:1,20:550,21:550}),
+    row({1:"525113",2:"Jasa",21:70,26:70,32:"BLU"}), row({2:"- Narasumber",18:1,20:70,21:70}),
+  ]);
+  const cari = (u) => p.nodes.find(n=>n.uraian===u), induk = (u) => p.nodes.find(n=>n.tempId===cari(u).parentTempId).uraian;
+  ok(p.counts.HEADER===2 && p.counts.DETAIL===6 && cari("Yudisium").level==="HEADER","baris '>>' menjadi HEADER, bukan detail");
+  ok(induk("Map")==="Yudisium" && induk("Buku")==="Yudisium" && induk("Toga")==="Wisuda" && induk("Yudisium")==="Barang","detail masuk ke header-nya");
+  ok(induk("Lepas awal")==="Barang" && induk("Lepas akhir")==="Barang" && induk("Narasumber")==="Jasa","detail di luar header tetap di bawah akun");
+  ok(p.total===1070 && cari("Map").sumber_dana==="BLU" && cari("Map").jenis_belanja==="NON_OPS","total tidak terhitung dua kali, detail tetap mewarisi akun");
+}
 // ketiga detail menempel ke satu akun yang sama (hasil merge)
 const akunIds=new Set(res.nodes.filter(n=>n.level==="DETAIL").map(n=>n.parentTempId));
 ok(akunIds.size===1,"3 detail menempel pada SATU akun (hasil gabung)");
