@@ -27,8 +27,6 @@ import {
   upsertDetail,
   deleteNodes,
   pasteNode,
-  claimKros,
-  releaseKros,
   editNode,
   setChildrenSumber,
   fetchStruktur,
@@ -53,6 +51,8 @@ import { SubKomponenForm } from "./subkomponen-form";
 import { KomponenVolForm } from "./komponen-vol-form";
 import { HeaderForm } from "./header-form";
 import { KroFilterModal, type KroOption } from "./kro-filter-modal";
+import { KroIzinPanel } from "./kro-izin-panel";
+import { useKroKlaim } from "./use-kro-klaim";
 import { DetailForm, type DetailValues } from "./detail-form";
 import type { RefRow, RefQuery } from "@/lib/penganggaran-api";
 
@@ -267,18 +267,23 @@ export function PenganggaranClient({
       );
   }, [rows]);
 
-  // KRO yang dicentang. Kosong = tampilkan semua. Saat masuk, prisi dari KRO
-  // yang sudah saya klaim sebelumnya (dikerjakan_oleh = saya) agar bisa lanjut.
-  const [visibleKros, setVisibleKros] = React.useState<Set<string>>(() => {
-    const mine = new Set<string>();
-    for (const r of initialRows) {
-      if (r.level === "KRO" && r.dikerjakan_oleh === me.id) mine.add(r.id);
-    }
-    return mine;
-  });
+  // KRO yang sedang saya buka. Satu KRO hanya boleh dibuka satu pengguna; klaim
+  // dan permintaan izinnya diurus useKroKlaim. Selama belum ada KRO yang dibuka
+  // (baru masuk, izin ditolak, atau semua KRO dialihkan) modal WAJIB tampil,
+  // sehingga halaman input tidak bisa dipakai.
+  const kro = useKroKlaim(header.id, me.id);
+  const visibleKros = kro.dibuka;
+  const kroWajib = kroOptions.length > 0 && visibleKros.size === 0;
   const [kroModalOpen, setKroModalOpen] = React.useState(false);
-  // true = modal wajib (saat baru masuk halaman): tak bisa ditutup tanpa memilih.
-  const [kroModalMandatory, setKroModalMandatory] = React.useState(false);
+  const kroModalTampil = kroWajib || kroModalOpen;
+  React.useEffect(() => setKroModalOpen(false), [kro.selesai]);
+  const labelKro = React.useCallback(
+    (id: string) => {
+      const o = kroOptions.find((k) => k.id === id);
+      return o ? `${o.kode}${o.uraian ? ` — ${o.uraian}` : ""}` : "KRO";
+    },
+    [kroOptions],
+  );
 
   // Komponen yang sedang di-expand (klik 2x). Saat KRO difilter, tampilan
   // menciut sampai level Komponen; expand untuk melihat sub/akun/detail.
@@ -294,14 +299,10 @@ export function PenganggaranClient({
   }, [rows]);
 
   // Buang id KRO yang tak ada lagi (mis. setelah refresh data).
+  const { sisakan: sisakanKro } = kro;
   React.useEffect(() => {
-    setVisibleKros((prev) => {
-      if (prev.size === 0) return prev;
-      const valid = new Set(kroOptions.map((o) => o.id));
-      const next = new Set([...prev].filter((id) => valid.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [kroOptions]);
+    sisakanKro(new Set(kroOptions.map((o) => o.id)));
+  }, [kroOptions, sisakanKro]);
 
   // ── Presence: siarkan KRO yang sedang dibuka/dikerjakan ke panel sidebar ───
   const setMyKros = usePresenceSetter();
@@ -313,94 +314,15 @@ export function PenganggaranClient({
     setMyKros(sel.map((o) => ({ id: o.id, kode: o.kode, uraian: o.uraian })));
   }, [visibleKros, kroOptions, setMyKros]);
 
-  // Saat pertama membuka halaman input anggaran, tampilkan modal "Pilih KRO"
-  // lebih dulu agar pengguna memilih KRO yang akan ditampilkan/dikerjakan.
-  const kroAutoOpenedRef = React.useRef(false);
+  // Selesai memilih → tarik data terkini: KRO yang baru dialihkan mungkin baru
+  // saja diubah oleh pemilik sebelumnya.
   React.useEffect(() => {
-    if (kroAutoOpenedRef.current) return;
-    if (kroOptions.length > 0) {
-      kroAutoOpenedRef.current = true;
-      setKroModalMandatory(true);
-      setKroModalOpen(true);
-    }
-  }, [kroOptions]);
-
-  // ── Lapisan kedua (DB): KRO yang diklaim pengguna LAIN (dikerjakan_oleh) ───
-  // Otoritatif dari data; dipakai modal untuk mengunci selain presence.
-  const claimedByOthers = React.useMemo(() => {
-    const m = new Map<string, string>();
-    for (const r of rows) {
-      if (r.level === "KRO" && r.dikerjakan_oleh && r.dikerjakan_oleh !== me.id) {
-        m.set(r.id, r.dikerjakan_oleh_nama || "pengguna lain");
-      }
-    }
-    return m;
-  }, [rows, me.id]);
-
-  // KRO yang BARU ditambah pengguna → langsung tampil di daftar usulan tanpa
-  // perlu membuka "filter tampilan" lagi. Saat filter aktif (visibleKros terisi)
-  // KRO baru otomatis dimasukkan ke set tampil & diklaim (konsisten dgn lock).
-  // Saat sedang "tampil semua" (set kosong), KRO baru memang sudah terlihat.
-  const pendingNewKroRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    const id = pendingNewKroRef.current;
-    if (!id || !kroOptions.some((o) => o.id === id)) return; // tunggu KRO termuat
-    pendingNewKroRef.current = null;
-    if (visibleKros.size === 0) return; // tampil semua → sudah terlihat
-    setVisibleKros((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
-    void claimKros([id], me).catch(() => {});
-  }, [kroOptions, visibleKros, me]);
-
-  // Apply pilihan KRO: KLAIM yang baru (atomik, tolak yang sudah dikunci) &
-  // LEPAS yang tak lagi dipilih. KRO yang gagal diklaim tidak ikut ditampilkan.
-  const [kroApplyBusy, setKroApplyBusy] = React.useState(false);
-  async function applyKroSelection(next: Set<string>) {
-    const old = visibleKros;
-    const added = [...next].filter((id) => !old.has(id));
-    const removed = [...old].filter((id) => !next.has(id));
-    setKroApplyBusy(true);
-    try {
-      let failed: { id: string; owner: string | null }[] = [];
-      if (added.length) {
-        const res = await claimKros(added, me);
-        failed = res.failed;
-      }
-      if (removed.length) await releaseKros(removed, me);
-
-      const failedSet = new Set(failed.map((f) => f.id));
-      setVisibleKros(new Set([...next].filter((id) => !failedSet.has(id))));
-      await refresh(); // perbarui dikerjakan_oleh pada rows → lock & panel akurat
-
-      if (failed.length) {
-        const lines = failed.map((f) => {
-          const o = kroOptions.find((k) => k.id === f.id);
-          return `• ${o?.kode ?? f.id}${f.owner ? ` — dikunci oleh ${f.owner}` : ""}`;
-        });
-        alert(
-          "Sebagian KRO sedang dikerjakan pengguna lain dan tidak dipilih:\n\n" +
-            lines.join("\n"),
-        );
-      }
-    } catch (e) {
-      alert("Gagal memproses pilihan KRO: " + (e as Error).message);
-    } finally {
-      setKroApplyBusy(false);
-    }
-  }
-
-  // Lepas klaim KRO saya saat meninggalkan halaman (best-effort untuk navigasi
-  // SPA; pada penutupan tab klaim tetap tersimpan dan dilanjutkan saat kembali).
-  const visibleKrosRef = React.useRef(visibleKros);
-  visibleKrosRef.current = visibleKros;
-  React.useEffect(() => {
-    return () => {
-      const ids = [...visibleKrosRef.current];
-      if (ids.length) void releaseKros(ids, me).catch(() => {});
-    };
-  }, [me]);
+    if (kro.selesai > 0) void refresh().catch(() => {});
+  }, [kro.selesai, refresh]);
 
   const gridRows = React.useMemo(() => {
-    if (visibleKros.size === 0) return allGridRows;
+    if (kroOptions.length === 0) return allGridRows; // belum ada KRO sama sekali
+    if (visibleKros.size === 0) return []; // belum memilih → jangan tampilkan apa pun
     const sub = filterByKros(rows, visibleKros);
     // Saat KRO dipilih → menciut sampai level Komponen (expand via klik 2x).
     return flattenForGrid(sub, {
@@ -408,7 +330,7 @@ export function PenganggaranClient({
       lokus: header.lokus,
       collapse: expandedKomp,
     }).gridRows;
-  }, [visibleKros, expandedKomp, rows, allGridRows, header.kppn, header.lokus]);
+  }, [visibleKros, expandedKomp, rows, allGridRows, kroOptions, header.kppn, header.lokus]);
 
   // Muat kandidat sumber salinan saat usulan masih Draft & belum berisi rincian.
   const isEmptyDraft = header.status !== "Final" && rows.length === 0;
@@ -635,7 +557,7 @@ export function PenganggaranClient({
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      if (picker || subkompParent || headerModal || detail || kroModalOpen) return;
+      if (picker || subkompParent || headerModal || detail || kroModalTampil) return;
       const tag = (document.activeElement?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       if (clip || checkedIds.size > 0) {
@@ -646,7 +568,7 @@ export function PenganggaranClient({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [clip, checkedIds, picker, subkompParent, headerModal, detail, kroModalOpen]);
+  }, [clip, checkedIds, picker, subkompParent, headerModal, detail, kroModalTampil]);
 
   // ── Kunci KRO (input paralel) ──────────────────────────────────────────────
   function kroAncestor(id: string | null | undefined): UsulanStruktur | null {
@@ -669,12 +591,34 @@ export function PenganggaranClient({
     }
     return false;
   }
-  const kroOwnerId = selKro?.dikerjakan_oleh ?? null;
-  const kroOwnerNama = selKro?.dikerjakan_oleh_nama ?? null;
-  const lockedByOther = !!kroOwnerId && kroOwnerId !== me.id;
+  const kroOwnerNama = selKro ? kro.dipakai.get(selKro.id) : undefined;
+  const lockedByOther = kroOwnerNama !== undefined;
   // Catatan: tombol "Kerjakan KRO"/"Lepas KRO" manual telah dihapus. Penguncian
   // input tetap berlaku melalui `lockedByOther`; klaim/lepas KRO kini dilakukan
-  // lewat modal "Pilih KRO" (applyKroSelection).
+  // lewat modal "Pilih KRO" (useKroKlaim).
+
+  // KRO yang baru tertutup (dialihkan / tak lagi dipilih): buang centang, baris
+  // terpilih, dan form yang masih terbuka di dalamnya, agar tidak ada yang
+  // tersimpan ke KRO milik orang lain.
+  React.useEffect(() => {
+    const tertutup = (id: string) => {
+      const k = kroAncestor(id);
+      return !!k && !visibleKros.has(k.id);
+    };
+    setCheckedIds((prev) => {
+      const next = new Set([...prev].filter((id) => !tertutup(id)));
+      return next.size === prev.size ? prev : next;
+    });
+    if (selKro && !visibleKros.has(selKro.id)) {
+      select(null);
+      setPicker(null);
+      setSubkompParent(null);
+      setHeaderModal(null);
+      setDetail(null);
+      setMeasureEdit(null);
+    }
+    // Hanya saat daftar KRO yang dibuka berubah.
+  }, [visibleKros]);
 
   async function onPaste() {
     if (!clip || !selectedRow?.ref) return;
@@ -963,9 +907,8 @@ export function PenganggaranClient({
         sumber_dana,
       });
       upsertRowLocal(created);
-      // KRO baru: tandai agar langsung ditampilkan di daftar (efek pemantau
-      // kroOptions akan menambah & mengklaimnya setelah state lokal terbarui).
-      if (level === "KRO") pendingNewKroRef.current = created.id;
+      // KRO baru langsung ditampilkan di daftar & diklaim untuk saya.
+      if (level === "KRO") kro.tambah(created.id);
     } catch (e) {
       // Mis. duplikat — beri tahu & biarkan picker tetap terbuka.
       alert((e as Error).message);
@@ -1125,6 +1068,16 @@ export function PenganggaranClient({
   async function onDelete() {
     if (!selectedRow?.ref) return;
     const t = selectedRow.type;
+    // Menghapus Program/Kegiatan ikut menghapus KRO di dalamnya, termasuk yang
+    // sedang dikerjakan orang lain (dan karena itu tidak tampak di layar ini).
+    const dipakaiLain = subtreeIds(rows, selectedRow.ref.id).filter((id) => kro.dipakai.has(id));
+    if (dipakaiLain.length) {
+      alert(
+        "Tidak bisa dihapus karena berisi KRO yang sedang digunakan pengguna lain:\n\n" +
+          dipakaiLain.map((id) => `• ${labelKro(id)} (${kro.dipakai.get(id)})`).join("\n"),
+      );
+      return;
+    }
     const hasChildren = t !== "DETAIL";
     const msg = hasChildren
       ? `Hapus ${t} "${selectedRow.uraian}" beserta SELURUH turunannya (sampai detail)?`
@@ -1431,20 +1384,10 @@ export function PenganggaranClient({
       {kroOptions.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">
           <span className="font-medium text-muted-foreground">Filter tampilan:</span>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => { setKroModalMandatory(false); setKroModalOpen(true); }}>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => setKroModalOpen(true)}>
             <Rows3 className="size-4" />
-            {visibleKros.size === 0
-              ? "Semua KRO"
-              : `${visibleKros.size} KRO dipilih`}
+            {visibleKros.size} KRO dipilih
           </Button>
-          {visibleKros.size > 0 && (
-            <button
-              className="rounded px-2 py-1 text-muted-foreground hover:bg-accent"
-              onClick={() => setVisibleKros(new Set())}
-            >
-              Reset
-            </button>
-          )}
           <span className="ml-auto text-muted-foreground">
             {visibleKros.size > 0 && (
               <span className="mr-3 italic">Klik 2× Komponen untuk buka rincian</span>
@@ -1541,14 +1484,26 @@ export function PenganggaranClient({
         onClose={() => setHeaderModal(null)}
       />
       <KroFilterModal
-        open={kroModalOpen}
+        open={kroModalTampil}
         options={kroOptions}
-        value={visibleKros}
-        claimedBy={claimedByOthers}
-        busy={kroApplyBusy}
-        dismissable={!kroModalMandatory}
-        onApply={applyKroSelection}
+        value={kroWajib ? kro.awal : visibleKros}
+        siap={kro.siap}
+        galat={kro.galat}
+        dipakai={kro.dipakai}
+        menunggu={kro.menunggu}
+        ditolak={kro.ditolak}
+        hrefKembali={`/penganggaran?tahun=${header.tahun_anggaran}`}
+        dismissable={!kroWajib}
+        onApply={kro.pilih}
+        onBatal={kro.batal}
         onClose={() => setKroModalOpen(false)}
+      />
+      <KroIzinPanel
+        masuk={kro.masuk}
+        hilang={kro.hilang}
+        label={labelKro}
+        onJawab={kro.jawab}
+        onTutupHilang={kro.tutupHilang}
       />
       <DetailForm
         open={!!detail}

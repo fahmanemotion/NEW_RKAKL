@@ -1,9 +1,10 @@
 'use client';
 import * as React from 'react';
+import Link from 'next/link';
 import { Modal } from '@/components/ui/modal';
 import { Button, Input } from '@/components/ui';
-import { Check, Lock } from 'lucide-react';
-import { usePresenceUsers } from '@/components/shell/presence';
+import { Check, CircleX, Loader2, UserRound } from 'lucide-react';
+import type { HasilStatus } from '@/lib/kro-izin';
 
 export interface KroOption {
   id: string;
@@ -14,54 +15,56 @@ export interface KroOption {
 }
 
 /**
- * Modal "KRO yang akan ditampilkan".
- * Bisa mencentang lebih dari satu KRO. Kosong = tampilkan semua.
+ * Modal "Pilih KRO". Satu KRO hanya boleh dibuka satu pengguna.
  *
- * KRO yang sedang dipilih pengguna LAIN (via presence real-time) dikunci:
- * checkbox-nya nonaktif dan diberi penanda nama pemiliknya, agar tidak terjadi
- * dobel input pada KRO yang sama.
+ * KRO yang sedang dipakai pengguna lain tetap BISA dicentang, tetapi Ok akan
+ * mengirim permintaan izin ke pemiliknya. Selama menunggu — dan bila ditolak —
+ * modal tetap terbuka sehingga halaman input tidak dapat dimasuki.
  */
 export function KroFilterModal({
-  open, onClose, options, value, claimedBy, busy, dismissable = true, onApply,
+  open, onClose, options, value, siap, galat, dipakai, menunggu, ditolak, hrefKembali,
+  dismissable = true, onApply, onBatal,
 }: {
   open: boolean;
   onClose: () => void;
   options: KroOption[];
   value: Set<string>;
-  /** KRO yang dikunci pengguna lain menurut DB (otoritatif): id → nama pemilik. */
-  claimedBy?: Map<string, string>;
-  /** true selama proses klaim/lepas ke database. */
-  busy?: boolean;
-  /**
-   * Jika false (mode wajib, saat baru masuk halaman): modal tak bisa ditutup —
-   * tanpa tombol X / Batal, dan Ok wajib memilih minimal satu KRO.
-   */
+  /** false selama status pemakaian KRO belum termuat. */
+  siap: boolean;
+  /** true bila sinkron status terakhir gagal (dicoba lagi otomatis). */
+  galat: boolean;
+  /** KRO yang sedang dibuka pengguna lain: id → nama. */
+  dipakai: Map<string, string>;
+  /** KRO yang permintaan izinnya belum dijawab. */
+  menunggu: string[];
+  /** KRO yang permintaan izinnya ditolak. */
+  ditolak: HasilStatus['ditolak'];
+  hrefKembali: string;
+  /** false = mode wajib (belum ada KRO terbuka): modal tak bisa ditutup. */
   dismissable?: boolean;
-  onApply: (next: Set<string>) => void;
+  onApply: (next: Set<string>) => Promise<void>;
+  onBatal: () => Promise<void>;
 }) {
   const [draft, setDraft] = React.useState<Set<string>>(new Set());
   const [q, setQ] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
 
-  // Sumber kunci digabung: DB (claimedBy, otoritatif) + presence (live).
-  const { users } = usePresenceUsers();
-  const lockedBy = React.useMemo(() => {
-    const m = new Map<string, string>(claimedBy ?? []);
-    for (const u of users) {
-      if (u.self) continue;
-      for (const k of u.kros) if (k.id && !m.has(k.id)) m.set(k.id, u.name);
-    }
-    return m;
-  }, [users, claimedBy]);
-
+  const menungguRef = React.useRef(menunggu);
+  menungguRef.current = menunggu;
   React.useEffect(() => {
-    if (open) { setDraft(new Set(value)); setQ(''); }
+    // Jangan mengubah centang selagi permintaannya masih menunggu jawaban.
+    if (open && menungguRef.current.length === 0) { setDraft(new Set(value)); setQ(''); }
   }, [open, value]);
+  // Yang ditolak otomatis tidak lagi tercentang.
+  React.useEffect(() => {
+    if (ditolak.length === 0) return;
+    setDraft((prev) => new Set([...prev].filter((id) => !ditolak.some((d) => d.kro_id === id))));
+  }, [ditolak]);
 
-  // Terkunci untuk SAYA hanya bila diambil orang lain DAN bukan pilihan saya.
-  const isLocked = React.useCallback(
-    (id: string) => lockedBy.has(id) && !draft.has(id),
-    [lockedBy, draft],
-  );
+  const penolak = React.useMemo(() => new Map(ditolak.map((d) => [d.kro_id, d.oleh])), [ditolak]);
+  const tunggu = React.useMemo(() => new Set(menunggu), [menunggu]);
+  const menungguIzin = menunggu.length > 0;
+  const terkunci = !siap || busy || menungguIzin; // pilihan tak bisa diubah
 
   const filtered = React.useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -76,7 +79,6 @@ export function KroFilterModal({
   }, [options, q]);
 
   function toggle(id: string) {
-    if (isLocked(id)) return; // tidak bisa memilih KRO milik orang lain
     setDraft((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
@@ -84,53 +86,93 @@ export function KroFilterModal({
     });
   }
 
-  // "Pilih semua / Kosongkan" hanya berlaku untuk KRO yang dapat dipilih.
-  const selectable = React.useMemo(
-    () => filtered.filter((o) => !isLocked(o.id)),
-    [filtered, isLocked],
-  );
-  const allVisibleChecked =
-    selectable.length > 0 && selectable.every((o) => draft.has(o.id));
-  function toggleAllVisible() {
+  // "Pilih semua" hanya mencakup KRO yang bebas, supaya satu klik tidak
+  // mengirim permintaan izin ke semua orang.
+  const bebas = React.useMemo(() => filtered.filter((o) => !dipakai.has(o.id)), [filtered, dipakai]);
+  const semuaTercentang = bebas.length > 0 && bebas.every((o) => draft.has(o.id));
+  function toggleSemua() {
     setDraft((prev) => {
       const next = new Set(prev);
-      if (allVisibleChecked) selectable.forEach((o) => next.delete(o.id));
-      else selectable.forEach((o) => next.add(o.id));
+      bebas.forEach((o) => (semuaTercentang ? next.delete(o.id) : next.add(o.id)));
       return next;
     });
   }
 
+  const perluIzin = [...draft].filter((id) => dipakai.has(id));
+  const namaUnik = (ids: string[]) =>
+    [...new Set(ids.map((id) => dipakai.get(id)).filter(Boolean))].join(', ');
+
+  async function jalankan(kerja: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await kerja();
+    } catch (e) {
+      alert('Gagal memproses pilihan KRO: ' + (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function tutup() {
+    if (busy) return;
+    onClose();
+    void onBatal().catch(() => {});
+  }
+
+  const info = galat
+    ? 'Koneksi bermasalah, mencoba memuat status KRO lagi…'
+    : !siap
+    ? 'Memuat status KRO…'
+    : menungguIzin
+      ? `Menunggu persetujuan ${namaUnik(menunggu) || 'pemilik KRO'}…`
+      : draft.size === 0
+        ? 'Pilih minimal satu KRO untuk lanjut'
+        : perluIzin.length
+          ? `${draft.size} KRO dipilih, ${perluIzin.length} perlu izin ${namaUnik(perluIzin)}`
+          : `${draft.size} KRO dipilih`;
+
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={tutup}
       dismissable={dismissable}
       title="Pilih KRO yang akan ditampilkan"
       className="max-w-3xl"
       footer={<>
-        <span className="mr-auto text-xs text-muted-foreground">
-          {!dismissable
-            ? selectable.length === 0
-              ? 'Semua KRO sedang dikerjakan pengguna lain — tekan Ok untuk lanjut'
-              : draft.size === 0
-                ? 'Pilih minimal satu KRO untuk lanjut'
-                : `${draft.size} KRO dipilih`
-            : draft.size === 0
-              ? 'Belum ada yang dicentang → semua KRO ditampilkan'
-              : `${draft.size} KRO dipilih`}
+        <span className="mr-auto flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+          {(menungguIzin || !siap) && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
+          {info}
         </span>
-        {dismissable && (
-          <Button variant="outline" onClick={onClose} disabled={busy}>Batal</Button>
+        {menungguIzin ? (
+          <Button variant="outline" disabled={busy} onClick={() => jalankan(onBatal)}>Batalkan permintaan</Button>
+        ) : (
+          <>
+            {dismissable ? (
+              <Button variant="outline" onClick={tutup} disabled={busy}>Batal</Button>
+            ) : (
+              <Link href={hrefKembali} className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent">
+                Kembali ke daftar
+              </Link>
+            )}
+            <Button
+              onClick={() => jalankan(() => onApply(new Set(draft)))}
+              disabled={terkunci || draft.size === 0}
+            >
+              {busy ? 'Memproses…' : perluIzin.length ? 'Minta izin' : 'Ok'}
+            </Button>
+          </>
         )}
-        <Button
-          onClick={() => { onApply(new Set(draft)); onClose(); }}
-          disabled={busy || (!dismissable && draft.size === 0 && selectable.length > 0)}
-        >
-          {busy ? 'Memproses…' : 'Ok'}
-        </Button>
       </>}
     >
       <div className="space-y-3">
+        {ditolak.length > 0 && (
+          <p role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <CircleX className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Permintaan Anda ditolak oleh {[...new Set(ditolak.map((d) => d.oleh))].join(', ')}.
+              Pilih KRO lain untuk melanjutkan.
+            </span>
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <Input
             value={q}
@@ -138,11 +180,9 @@ export function KroFilterModal({
             placeholder="Pencarian kode / uraian…"
             className="flex-1"
           />
-          {/* "Pilih semua" hanya bila SELURUH KRO masih tersedia (tidak ada yang
-              dikunci pengguna lain) dan ada opsi — untuk keamanan. */}
-          {options.length > 0 && lockedBy.size === 0 && (
-            <Button variant="secondary" onClick={toggleAllVisible}>
-              {allVisibleChecked ? 'Kosongkan' : 'Pilih semua'}
+          {options.length > 0 && (
+            <Button variant="secondary" onClick={toggleSemua} disabled={terkunci || bebas.length === 0}>
+              {semuaTercentang ? 'Kosongkan' : dipakai.size ? 'Pilih semua yang bebas' : 'Pilih semua'}
             </Button>
           )}
         </div>
@@ -160,50 +200,53 @@ export function KroFilterModal({
             )}
             {filtered.map((o) => {
               const checked = draft.has(o.id);
-              const owner = lockedBy.get(o.id);
-              const locked = !!owner && !checked;
+              const pemakai = dipakai.get(o.id);
               return (
                 <label
                   key={o.id}
                   className={
                     'grid grid-cols-[1fr_64px] items-center gap-2 border-b border-border px-3 py-2 last:border-b-0 ' +
-                    (locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-accent/50')
+                    (terkunci ? 'cursor-default' : 'cursor-pointer hover:bg-accent/50')
                   }
                 >
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">
                       {o.kode}{o.uraian ? ` — ${o.uraian}` : ''}
                     </span>
-                    {locked ? (
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                        <Lock className="size-3" /> Sedang dipilih oleh {owner}
+                    {(o.programLabel || o.kegiatanLabel) && (
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {[o.programLabel, o.kegiatanLabel].filter(Boolean).join('  ›  ')}
                       </span>
-                    ) : (
-                      (o.programLabel || o.kegiatanLabel) && (
-                        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                          {[o.programLabel, o.kegiatanLabel].filter(Boolean).join('  ›  ')}
-                        </span>
-                      )
+                    )}
+                    {pemakai && (
+                      <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                        <UserRound className="size-3 shrink-0" />
+                        {tunggu.has(o.id)
+                          ? `Menunggu persetujuan ${pemakai}…`
+                          : penolak.has(o.id)
+                            ? `Ditolak oleh ${penolak.get(o.id)}`
+                            : `Sedang digunakan oleh ${pemakai}`}
+                      </span>
                     )}
                   </span>
                   <span className="flex justify-center">
                     <span
                       className={
                         'flex size-5 items-center justify-center rounded border ' +
-                        (locked
-                          ? 'border-border bg-muted text-muted-foreground'
-                          : checked
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-input bg-background')
+                        (!checked
+                          ? 'border-input bg-background'
+                          : pemakai
+                            ? 'border-amber-500 bg-amber-500 text-white'
+                            : 'border-primary bg-primary text-primary-foreground')
                       }
                     >
-                      {locked ? <Lock className="size-3" /> : checked && <Check className="size-3.5" strokeWidth={3} />}
+                      {checked && <Check className="size-3.5" strokeWidth={3} />}
                     </span>
                     <input
                       type="checkbox"
                       className="sr-only"
                       checked={checked}
-                      disabled={locked}
+                      disabled={terkunci}
                       onChange={() => toggle(o.id)}
                     />
                   </span>
