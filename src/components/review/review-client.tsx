@@ -3,7 +3,7 @@ import * as React from "react";
 import type XLSXTypes from "xlsx-js-style";
 type XLSXModule = typeof import("xlsx-js-style");
 import { loadXLSXStyle } from "@/lib/xlsx-lazy";
-import { Loader2, Inbox, Download, ClipboardCheck, Eye } from "lucide-react";
+import { Loader2, Inbox, Download, ClipboardCheck, Eye, FileDown } from "lucide-react";
 import { Card, Button, Badge, SumberChip } from "@/components/ui";
 import { PageHero, HeroSelect } from "@/components/ui/page-hero";
 import { RabPreviewModal } from "@/components/laporan/rab-preview";
@@ -20,6 +20,9 @@ import {
   type KKRow,
   type KKBuckets,
 } from "@/lib/kertas-kerja";
+import { ambilDataPok } from "@/lib/pok-api";
+import { buildPokBaris } from "@/lib/pok";
+import { buatPdfPok } from "@/lib/pok-pdf";
 
 export interface ReviewUsulan {
   id: string;
@@ -39,6 +42,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
   const [tahun, setTahun] = React.useState<number | null>(years[0] ?? null);
   const [preview, setPreview] = React.useState<{ html: string; filename: string } | null>(null);
   const [previewBusy, setPreviewBusy] = React.useState(false);
+  const [pokBusy, setPokBusy] = React.useState(false);
 
   const tahapList = React.useMemo(
     () =>
@@ -84,6 +88,9 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
       return;
     }
     let alive = true;
+    // Kosongkan dulu: selama tahap baru dimuat (atau bila gagal), rincian tahap
+    // sebelumnya tidak boleh terunduh dengan nama tahap yang baru.
+    setRows([]);
     setLoading(true);
     fetchAllStruktur(createClient(), usulan.id)
       .then((data) => {
@@ -120,15 +127,31 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
     const XLSX = await loadXLSXStyle();
     const { wb, filename } = buildWbAndName(XLSX);
     const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-    const blob = new Blob([out], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    simpanBerkas(
+      new Blob([out], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      filename,
+    );
+  }
+
+  /** Unduh POK: PDF berformat "Rincian Kertas Kerja Satker" seperti SAKTI. */
+  async function unduhPok() {
+    if (!usulan) return;
+    setPokBusy(true);
+    try {
+      const { identitas, opsi } = await ambilDataPok(usulan.id, rows);
+      const blob = await buatPdfPok(buildPokBaris(kk.rows, opsi), kk.totalJumlah, identitas);
+      const tahapLabel = TAHAP_LABEL[usulan.tahap as TahapPagu] ?? usulan.tahap;
+      simpanBerkas(
+        blob,
+        `POK_${usulan.satkerKode || "Satker"}_${tahapLabel.replace(/\s+/g, "_")}_TA${usulan.tahun}.pdf`,
+      );
+    } catch (e) {
+      alert(`POK gagal dibuat: ${(e as Error).message}`);
+    } finally {
+      setPokBusy(false);
+    }
   }
 
   async function onPreview() {
@@ -186,8 +209,16 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
         <Button variant="glass" onClick={onPreview} disabled={!ready || previewBusy}>
           {previewBusy ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />} Pratinjau
         </Button>
-        <Button variant="accent" onClick={download} disabled={!ready}>
+        <Button variant="glass" onClick={download} disabled={!ready} title="Unduh berkas Excel">
           <Download className="size-4" /> Unduh Kertas Kerja
+        </Button>
+        <Button
+          variant="accent"
+          onClick={unduhPok}
+          disabled={!ready || pokBusy}
+          title="Unduh PDF Rincian Kertas Kerja Satker"
+        >
+          {pokBusy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />} Unduh POK
         </Button>
       </PageHero>
 
@@ -301,6 +332,15 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
       />
     </div>
   );
+}
+
+function simpanBerkas(blob: Blob, nama: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nama;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function KKRowView({ r }: { r: KKRow }) {

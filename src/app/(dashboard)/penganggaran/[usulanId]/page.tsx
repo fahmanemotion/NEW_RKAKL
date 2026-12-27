@@ -11,6 +11,7 @@ import {
 } from "@/components/grid/penganggaran-client";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { TAHAP_LABEL, type TahapPagu } from "@/lib/tahap-pagu";
+import { labelKppn, LOKUS_BAWAAN } from "@/lib/constants";
 
 export default async function Page({
   params,
@@ -92,8 +93,8 @@ export default async function Page({
     kegiatan_id: (u.kegiatan_id as string) ?? kegiatan?.id ?? null,
     kegiatan_kode: kegiatan?.kode_kegiatan ?? "",
     kegiatan_nama: kegiatan?.nama_kegiatan ?? "",
-    kppn: satker?.kppn ? `${satker.kppn}-Makassar I` : "054-Makassar I",
-    lokus: satker?.lokus ?? "19.51-KOTA MAKASSAR",
+    kppn: labelKppn(satker?.kppn),
+    lokus: satker?.lokus ?? LOKUS_BAWAAN,
   };
 
   return (

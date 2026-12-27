@@ -96,3 +96,7 @@ export const fmtRpRingkas = (n: number | null | undefined) => {
 };
 /** Persen satu desimal gaya Indonesia: "72,8%". */
 export const fmtPersen = (n: number) => n.toFixed(1).replace('.', ',') + '%';
+
+/** Label KPPN & lokasi satker untuk grid Penganggaran dan cetakan POK. */
+export const labelKppn = (kode: string | null | undefined) => `${kode || '054'}-Makassar I`;
+export const LOKUS_BAWAAN = '19.51-KOTA MAKASSAR';
