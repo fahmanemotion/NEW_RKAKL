@@ -72,8 +72,10 @@ create or replace function aktivitas_anggaran(
   p_cari    text    default null,
   p_batas   integer default 30,
   p_lewati  integer default 0
-) returns jsonb language plpgsql stable security definer set search_path = public, auth as $$
+) returns jsonb language plpgsql stable security definer
+  set search_path = public, auth set plan_cache_mode = force_custom_plan as $$
 declare
+  v_cocok text[];
   v_hari  date := (now() at time zone 'Asia/Makassar')::date;
   v_cari  text := nullif(lower(btrim(p_cari)), '');
   v_hasil jsonb;
@@ -82,14 +84,19 @@ begin
     raise exception 'Hanya Administrator yang dapat melihat aktivitas.' using errcode = '42501';
   end if;
 
-  with recursive cocok as (  -- mencari kode KRO juga menemukan isi di bawahnya
-    select s.id from usulan_struktur s
-     where v_cari is not null and s.level not in ('HEADER', 'DETAIL')
-       and position(v_cari in lower(concat_ws(' ', s.kode, s.uraian))) > 0
-    union
-    select s.id from usulan_struktur s join cocok c on s.parent_id = c.id
-  ),
-  catatan as (
+  -- Mencari kode KRO juga menemukan isi di bawahnya. Dikumpulkan lebih dulu: bila digabung
+  -- ke kueri utama, database salah menaksir jumlahnya dan pencarian butuh puluhan detik.
+  if v_cari is not null then
+    with recursive cocok as (
+      select s.id from usulan_struktur s
+       where s.level not in ('HEADER', 'DETAIL')
+         and position(v_cari in lower(concat_ws(' ', s.kode, s.uraian))) > 0
+      union
+      select s.id from usulan_struktur s join cocok c on s.parent_id = c.id
+    ) select coalesce(array_agg(id::text), '{}') into v_cocok from cocok;
+  end if;
+
+  with catatan as (
     select a.id, a.user_id, a.created_at,
            case when a.nama_tabel = 'usulan_anggaran' then a.row_id
                 else coalesce(a.data_baru, a.data_lama)->>'usulan_id' end as usulan,
@@ -103,7 +110,7 @@ begin
            v_cari is null
              or position(v_cari in lower(concat_ws(' ', a.data_baru->>'kode', a.data_baru->>'uraian',
                                                    a.data_lama->>'kode', a.data_lama->>'uraian'))) > 0
-             or a.row_id in (select c.id::text from cocok c) as cocok
+             or a.row_id = any(v_cocok) as cocok
       from audit_logs a
      where a.user_id is not null and a.nama_tabel in ('usulan_anggaran', 'usulan_struktur')
        and (a.aksi <> 'UPDATE'
