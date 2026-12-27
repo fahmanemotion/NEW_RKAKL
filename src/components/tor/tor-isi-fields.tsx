@@ -24,6 +24,8 @@ export function TorIsiFields({
   isi: TorIsi;
   setIsi: React.Dispatch<React.SetStateAction<TorIsi>>;
 }) {
+  // Hanya naskah pustaka yang memuat penanda kampus; di usulan sudah berupa nama jadi.
+  const naskahPustaka = Object.values(isi.narasi).some((t) => /\{(?:KAMPUS|PIMPINAN|PROFIL|LOKASI|DASAR|PERATURAN|UNIT)/.test(t));
   const taRef = React.useRef<Record<string, HTMLTextAreaElement | null>>({});
 
   function setNarasi(id: string, v: string) {
@@ -104,6 +106,12 @@ export function TorIsiFields({
           berapa dari DIPA BLU. Nilainya dihitung otomatis dari sumber dana tiap akun di kertas kerja.
         </p>
       )}
+
+      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+        <code className="font-semibold">{"{TAHUN}"}</code> dan <code className="font-semibold">{"{VOLUME}"}</code> diisi
+        otomatis dari kertas kerja saat TOR dibuat. Biarkan apa adanya agar angkanya selalu sesuai.
+        {naskahPustaka && " Penanda lain seperti {KAMPUS} diisi dari Profil Kampus, sehingga naskah ini bisa dipakai kampus mana pun."}
+      </p>
 
       {/* Narasi per bagian */}
       {TOR_SECTIONS.map((s) => {

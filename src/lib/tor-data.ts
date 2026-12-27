@@ -4,6 +4,8 @@ import { fetchAllStruktur } from "@/lib/fetch-struktur";
 import { terbilang } from "./rab-data";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
 import { compareKodeHuruf } from "./kode-sort";
+import { kodePenuh, normKomp } from "./tor-cocok";
+import { isiPenanda, isiPenandaNarasi, lengkapiProfil, nilaiProfil } from "./tor-profil";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = (): any => createClient();
@@ -104,18 +106,6 @@ function biayaPerSumber(
   return out;
 }
 
-/** Normalisasi nama komponen agar pencocokan KODE TOR longgar:
- *  huruf kecil, buang "(...)" (mis. "(BST)"), buang tanda baca, rapikan spasi.
- *  Diekspor agar template isi TOR memakai KUNCI yang SAMA (tor-isi-api.ts). */
-export function normKomp(s: string): string {
-  return String(s || "")
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
 interface StrukturRow {
   id: string; parent_id: string | null; level: string;
   kode: string | null; uraian: string | null; volume: number | null; satuan: string | null;
@@ -133,6 +123,8 @@ interface TorKodeRow {
 export interface TorKomponenItem {
   id: string;
   kode: string;
+  /** Kode lengkap "3996.DCB.011.051" — dipakai mencocokkan pustaka narasi TOR. */
+  kodeLengkap: string;
   uraian: string;
   roKode: string;
   roUraian: string;
@@ -147,7 +139,7 @@ async function loadContext(usulanId: string) {
       .from("usulan_anggaran")
       .select(
         `id, tahun_anggaran,
-         satker:master_satker!satker_id ( nama_satker, logo_tor, lokus,
+         satker:master_satker!satker_id ( nama_satker, logo_tor, lokus, profil_tor,
            unit:master_unit_eselon1!unit_id ( nama,
              kem:master_kementerian!kementerian_id ( nama ) ) ),
          program:master_program!program_id ( kode_program, nama_program ),
@@ -200,9 +192,11 @@ export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem
     .map((k) => {
       const ro = k.parent_id ? byId.get(k.parent_id) : undefined;
       const kro = ro?.parent_id ? byId.get(ro.parent_id) : undefined;
+      const kegiatan = kro?.parent_id ? byId.get(kro.parent_id) : undefined;
       return {
         id: k.id,
         kode: k.kode ?? "",
+        kodeLengkap: kodePenuh(kegiatan?.level === "KEGIATAN" ? (kegiatan.kode ?? "") : "", kro?.kode ?? "", ro?.kode ?? "", k.kode ?? ""),
         uraian: k.uraian ?? "",
         roKode: ro?.kode ?? "",
         roUraian: ro?.uraian ?? "",
@@ -380,5 +374,12 @@ export async function buildTorForKomponen(
       ? [{ kode: baseKode, uraian: komp.uraian || "", nominal: fmtRupiah(totalKomp) }]
       : [];
 
-  return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi, tahapan };
+  // Isi penanda pada narasi: angka dari kertas kerja, sebutan kampus dari Profil Kampus.
+  const nilai = {
+    ...nilaiProfil(lengkapiProfil(satker?.profil_tor, satker?.nama_satker ?? "")),
+    TAHUN: tahun,
+    VOLUME: tokens.VOL_KOMP ?? "",
+  };
+
+  return { tokens, logo: satker?.logo_tor ?? null, filename, rab, narasi: isiPenandaNarasi(narasi, nilai), tahapan: tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) })) };
 }

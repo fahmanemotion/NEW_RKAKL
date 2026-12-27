@@ -3,8 +3,9 @@ import * as React from "react";
 import { FileText, Download, Loader2, Inbox, ChevronRight, ChevronsUpDown, Check, Search, Pencil, Eye, Save } from "lucide-react";
 import { Button, Card, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { listTorKomponen, buildTorForKomponen, normKomp, type TorKomponenItem } from "@/lib/tor-data";
-import { saveTorTemplateForUsulan, listTorTemplateKeys } from "@/lib/tor-isi-api";
+import { listTorKomponen, buildTorForKomponen, type TorKomponenItem } from "@/lib/tor-data";
+import { saveTorTemplateForUsulan, listIndeksPustaka, type IndeksPustaka } from "@/lib/tor-isi-api";
+import { cocokkanBank } from "@/lib/tor-cocok";
 import { generateTorDocx, downloadBlob } from "@/lib/tor-generate";
 import { TorEditor } from "@/components/laporan/tor-editor";
 import { TorPreviewModal } from "@/components/laporan/tor-preview";
@@ -128,6 +129,29 @@ function SearchCombo({
   );
 }
 
+/** Ketersediaan naskah pustaka untuk sebuah komponen. */
+function LabelPustaka({ cocok }: { cocok: ReturnType<typeof cocokkanBank<IndeksPustaka>> }) {
+  if (!cocok) return null;
+  const { baris, cara } = cocok;
+  const periksa = baris.status === "periksa" || cara === "mirip";
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
+        periksa
+          ? "bg-peach-100 text-peach-800 dark:bg-peach-900/40 dark:text-peach-200"
+          : "bg-brand-100 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300",
+      )}
+      title={
+        (cara === "mirip" ? `Judulnya mirip dengan “${baris.komponen_nama}” di pustaka. ` : "") +
+        (periksa ? "Narasinya terisi otomatis saat Isi dibuka, tetapi perlu diperiksa dulu." : "Narasinya terisi otomatis dari pustaka saat Isi dibuka.")
+      }
+    >
+      {periksa ? "ada naskah, periksa" : "ada naskah"}
+    </span>
+  );
+}
+
 export interface TorUsulanOpt {
   id: string;
   tahun: number;
@@ -149,10 +173,10 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
   // Template isi TOR (reusable lintas usulan): status simpan + kunci yang sudah punya template.
   const [savingTmpl, setSavingTmpl] = React.useState(false);
   const [tmplMsg, setTmplMsg] = React.useState<string | null>(null);
-  const [tmplKeys, setTmplKeys] = React.useState<Set<string>>(new Set());
+  const [pustaka, setPustaka] = React.useState<IndeksPustaka[]>([]);
 
   const refreshTmplKeys = React.useCallback(() => {
-    listTorTemplateKeys().then(setTmplKeys).catch(() => {});
+    listIndeksPustaka().then(setPustaka).catch(() => {});
   }, []);
   React.useEffect(() => {
     refreshTmplKeys();
@@ -166,7 +190,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     if (
       !confirm(
         "Naikkan narasi usulan ini menjadi acuan di Referensi → NARASI TOR?\n\n" +
-          "Narasi pustaka untuk komponen bernama sama akan DITIMPA, dan itu menjadi " +
+          "Narasi pustaka untuk komponen berkode sama akan DITIMPA, dan itu menjadi " +
           "isian otomatis bagi usulan/tahun berikutnya.\n\n" +
           "Narasi usulan tahun lain tidak terpengaruh. Lanjutkan?",
       )
@@ -178,7 +202,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     try {
       const { saved } = await saveTorTemplateForUsulan(
         usulanId,
-        items.map((i) => ({ id: i.id, uraian: i.uraian })),
+        items.map((i) => ({ id: i.id, uraian: i.uraian, kodeLengkap: i.kodeLengkap })),
       );
       setTmplMsg(
         saved > 0
@@ -242,6 +266,12 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
       setBusyId(null);
     }
   }
+
+  // Naskah pustaka yang cocok untuk tiap komponen (kode dulu, baru nama).
+  const cocok = React.useMemo(
+    () => new Map(items.map((it) => [it.id, cocokkanBank(pustaka, { kode: it.kodeLengkap, nama: it.uraian })])),
+    [items, pustaka],
+  );
 
   // Opsi KRO unik (induk filter).
   const kroOptions = React.useMemo(() => {
@@ -363,14 +393,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
                   <div className="flex items-center gap-1.5 text-[13px]">
                     <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">{k.kode}</span>
                     <span className="truncate font-medium">{k.uraian}</span>
-                    {tmplKeys.has(normKomp(k.uraian)) && (
-                      <span
-                        className="shrink-0 rounded-full bg-brand-100 px-1.5 py-0.5 text-[9px] font-medium leading-none text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
-                        title="Ada template narasi tersimpan untuk komponen ini — akan dimuat otomatis saat Isi kosong"
-                      >
-                        template
-                      </span>
-                    )}
+                    <LabelPustaka cocok={cocok.get(k.id) ?? null} />
                   </div>
                   {(k.kroUraian || k.roUraian) && (
                     <div className="flex items-center gap-1 truncate text-[10px] leading-tight text-muted-foreground">
@@ -424,7 +447,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
         open={!!editKomp}
         onClose={() => setEditKomp(null)}
         usulanId={usulanId}
-        komponen={editKomp ? { id: editKomp.id, kode: editKomp.kode, uraian: editKomp.uraian } : null}
+        komponen={editKomp}
       />
       <TorPreviewModal
         open={!!preview}

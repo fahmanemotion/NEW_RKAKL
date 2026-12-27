@@ -4,7 +4,10 @@ import { Button } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
 import { Loader2, Save, DownloadCloud, Info } from "lucide-react";
 import { TorIsiFields } from "@/components/tor/tor-isi-fields";
-import { loadTorIsi, saveTorIsi, loadTorTemplate, type TorIsi } from "@/lib/tor-isi-api";
+import { DaftarCatatan } from "@/components/referensi/tor-bank-import";
+import { loadProfilUsulan, loadTorIsi, saveTorIsi, loadTorTemplate, type TorIsi } from "@/lib/tor-isi-api";
+import { isiPenanda, isiPenandaNarasi, nilaiProfil } from "@/lib/tor-profil";
+import { perluDiperiksa } from "@/lib/tor-bank";
 
 /** Apakah sebuah isi TOR punya narasi terisi (bukan sekadar kerangka kosong)? */
 function adaNarasi(isi: TorIsi | null): boolean {
@@ -28,7 +31,7 @@ export function TorEditor({
   open: boolean;
   onClose: () => void;
   usulanId: string;
-  komponen: { id: string; kode: string; uraian: string } | null;
+  komponen: { id: string; kode: string; kodeLengkap: string; uraian: string } | null;
 }) {
   const [loading, setLoading] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -39,7 +42,7 @@ export function TorEditor({
   // Narasi pustaka (Referensi → NARASI TOR) untuk komponen ini; null bila belum ada.
   // Selalu diambil — bukan hanya saat isian kosong — agar tombol "Ambil dari
   // Referensi" tetap tersedia walau usulan ini sudah pernah diisi.
-  const [tmpl, setTmpl] = React.useState<TorIsi | null>(null);
+  const [tmpl, setTmpl] = React.useState<NonNullable<Awaited<ReturnType<typeof loadTorTemplate>>> | null>(null);
 
   React.useEffect(() => {
     if (!open || !komponen) return;
@@ -47,17 +50,24 @@ export function TorEditor({
     setErr(null);
     setFromTemplate(false);
     setTmpl(null);
-    const nama = komponen.uraian;
     Promise.all([
       loadTorIsi(usulanId, komponen.id),
-      loadTorTemplate(nama).catch(() => null),
+      loadTorTemplate({ kode: komponen.kodeLengkap, nama: komponen.uraian }).catch(() => null),
+      loadProfilUsulan(usulanId),
     ])
-      .then(([tersimpan, pustaka]) => {
-        const adaPustaka = adaNarasi(pustaka);
+      .then(([tersimpan, pustaka, profil]) => {
+        // Sebutan kampus langsung diisi agar yang tampil di layar sudah kalimat jadi;
+        // {TAHUN} & {VOLUME} tetap penanda supaya selalu mengikuti kertas kerja.
+        if (pustaka) {
+          const nilai = nilaiProfil(profil);
+          pustaka.isi.narasi = isiPenandaNarasi(pustaka.isi.narasi, nilai);
+          pustaka.isi.tahapan = pustaka.isi.tahapan.map((t) => ({ ...t, nama: isiPenanda(t.nama, nilai) }));
+        }
+        const adaPustaka = !!pustaka && adaNarasi(pustaka.isi);
         setTmpl(adaPustaka ? pustaka : null);
         // Usulan ini belum ada narasinya → langsung isi otomatis dari pustaka.
         if (!adaNarasi(tersimpan) && adaPustaka) {
-          setIsi(salin(pustaka!));
+          setIsi(salin(pustaka.isi));
           setFromTemplate(true);
           return;
         }
@@ -79,7 +89,7 @@ export function TorEditor({
       )
     )
       return;
-    setIsi(salin(tmpl));
+    setIsi(salin(tmpl.isi));
     setFromTemplate(true);
   }
 
@@ -161,6 +171,18 @@ export function TorEditor({
                 Belum ada narasi untuk komponen ini di <strong>Referensi → NARASI TOR</strong>. Isi di
                 sana sekali agar tahun-tahun berikutnya terisi otomatis.
               </span>
+            </div>
+          )}
+          {fromTemplate && tmpl && tmpl.cara === "mirip" && (
+            <p className="rounded-lg border border-peach-300 bg-peach-50 px-3 py-2 text-xs text-peach-900 dark:border-peach-800 dark:bg-peach-950/30 dark:text-peach-200">
+              Naskah ini milik komponen berjudul mirip: <strong>{tmpl.komponen_nama}</strong> ({tmpl.kode}). Pastikan
+              isinya sesuai.
+            </p>
+          )}
+          {fromTemplate && tmpl && perluDiperiksa(tmpl.catatan) && (
+            <div className="rounded-lg border border-peach-300 bg-peach-50 px-3 py-2 dark:border-peach-800 dark:bg-peach-950/30">
+              <p className="mb-1.5 text-xs font-semibold">Periksa bagian berikut sebelum disimpan</p>
+              <DaftarCatatan catatan={tmpl.catatan.filter((c) => c.tingkat === "periksa")} />
             </div>
           )}
           <TorIsiFields isi={isi} setIsi={setIsi} />
