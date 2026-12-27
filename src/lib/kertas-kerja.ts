@@ -5,7 +5,7 @@
 // seperti Rincian Kertas Kerja Satker) sekaligus ekspor XLSX (Komposisi Anggaran).
 
 import type { UsulanStruktur } from "@/types/database";
-import { compareKodeHuruf } from './kode-sort';
+import { compareKodeHuruf } from './kode-sort.ts';
 
 // Helper kecil (disalin agar modul ini bebas dependensi runtime & mudah diuji).
 function normSumber(s: string | null | undefined): string {

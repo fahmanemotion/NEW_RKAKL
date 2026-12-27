@@ -15,11 +15,11 @@ const p = parseKodeSheet(raw);
 
 console.log("BA:");
 ok(p.ba.length === 1, "1 BA unik");
-ok(p.ba[0].kode === "22" && p.ba[0].nama === "KEMENTERIAN PERHUBUNGAN", "BA kode & nama");
+ok(p.ba[0].kode === "022" && p.ba[0].nama === "KEMENTERIAN PERHUBUNGAN", "BA di-pad 3 digit (22 → 022) & nama");
 
 console.log("Program / Kegiatan:");
 ok(p.program.length === 1, "1 program (12.DL)");
-ok(p.program[0].kode === "12.DL" && p.program[0].ba === "22", "program kode apa adanya + induk BA");
+ok(p.program[0].kode === "12.DL" && p.program[0].ba === "022", "program kode apa adanya + induk BA 022");
 ok(p.kegiatan.length === 2, "2 kegiatan (1975, 3996)");
 ok(p.kegiatan.some((k) => k.kode === "1975") && p.kegiatan.some((k) => k.kode === "3996"), "kegiatan di-pad 4 digit");
 

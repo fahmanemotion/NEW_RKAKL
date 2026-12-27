@@ -6,9 +6,9 @@ ok(lbl(null)==='Tambah Program','default: Tambah Program');
 // Tiap level: tombol "Tambah <level sama>" (sibling) + "Tambah <anak>" (child) + Hapus
 ok(lbl('PROGRAM')==='Tambah Program,Tambah Kegiatan,Hapus','Program -> Tambah Program + Tambah Kegiatan + Hapus');
 ok(lbl('KEGIATAN')==='Tambah Kegiatan,Tambah KRO,Hapus','Kegiatan -> Tambah Kegiatan + Tambah KRO + Hapus');
-ok(lbl('KRO')==='Tambah KRO,Tambah RO,Hapus','KRO -> Tambah KRO + Tambah RO + Hapus');
-ok(lbl('RO')==='Tambah RO,Tambah Komponen,Hapus','RO -> Tambah RO + Tambah Komponen + Hapus');
-ok(lbl('KOMPONEN')==='Tambah Komponen,Tambah Sub Komponen,Hapus','Komponen -> Tambah Komponen + Tambah Sub Komponen + Hapus');
+ok(lbl('KRO')==='Tambah KRO,Tambah RO,Edit,Hapus','KRO -> Tambah KRO + Tambah RO + Edit + Hapus');
+ok(lbl('RO')==='Tambah RO,Tambah Komponen,Edit,Hapus','RO -> Tambah RO + Tambah Komponen + Edit + Hapus');
+ok(lbl('KOMPONEN')==='Tambah Komponen,Tambah Sub Komponen,Edit,Hapus','Komponen -> Tambah Komponen + Tambah Sub Komponen + Edit + Hapus');
 ok(lbl('SUB_KOMPONEN')==='Tambah Sub Komponen,Tambah Akun,Edit,Salin,Hapus','Sub Komponen -> +Sub +Akun +Edit +Salin +Hapus');
 ok(lbl('AKUN')==='Tambah Akun,Tambah Detail,Header,Edit,Salin,Hapus','Akun -> +Akun +Detail +Header +Edit +Salin +Hapus');
 ok(toolbarActions('AKUN').some(a=>a.kind==='header'),'Akun punya tombol Header (buat header dulu sebelum detail)');
@@ -16,7 +16,7 @@ ok(toolbarActions('HEADER',new Set(['DETAIL'])).some(a=>a.kind==='paste'),'clip 
 ok(toolbarActions('HEADER',new Set(['DETAIL'])).find(a=>a.kind==='paste').label==='Tempel Detail','label Tempel Detail di header');
 ok(lbl('DETAIL')==='Tambah Detail,Header,Edit,Salin,Hapus','Detail -> Tambah Detail + Header + Edit + Salin + Hapus');
 ok(toolbarActions('DETAIL').some(a=>a.kind==='header'),'Detail punya tombol Header (kind header)');
-ok(lbl('HEADER')==='Tambah Header,Tambah Detail,Edit,Hapus','Header -> Tambah Header + Tambah Detail + Edit + Hapus');
+ok(lbl('HEADER')==='Tambah Header,Tambah Detail,Edit,Salin,Hapus','Header -> Tambah Header + Tambah Detail + Edit + Salin + Hapus');
 {
   const h=toolbarActions('HEADER');
   ok(h.find(a=>a.as==='child')?.addLevel==='DETAIL','child Header = DETAIL');
@@ -44,7 +44,7 @@ ok(toolbarActions('AKUN').find(a=>a.as==='child').addLevel==='DETAIL','child Aku
 });
 ok(!toolbarActions(null).some(a=>a.kind==='delete'),'tanpa pilihan: tidak ada Hapus');
 
-// Salin hanya untuk Sub Komponen, Akun, Detail
+// Salin hanya untuk Sub Komponen, Akun, Header, Detail
 ok(toolbarActions('SUB_KOMPONEN').some(a=>a.kind==='copy'), 'SUB_KOMPONEN bisa Salin');
 ok(toolbarActions('AKUN').some(a=>a.kind==='copy'), 'AKUN bisa Salin');
 ok(toolbarActions('DETAIL').some(a=>a.kind==='copy'), 'DETAIL bisa Salin');
@@ -68,14 +68,15 @@ ok(!toolbarActions('SUB_KOMPONEN',new Set(['DETAIL'])).some(a=>a.kind==='paste')
 ok(!toolbarActions('AKUN',new Set()).some(a=>a.kind==='paste'),'Set kosong -> tidak ada Tempel');
 ok(toolbarActions('SUB_KOMPONEN',new Set(['AKUN','DETAIL'])).find(a=>a.kind==='paste').label==='Tempel Akun','Set{AKUN,DETAIL} + pilih Sub -> label Tempel Akun');
 
-// Edit untuk Sub Komponen & Akun & Detail; KRO tanpa Edit
+// Edit untuk KRO s.d. Detail (KRO/RO: satuan; Komponen: volume & satuan);
+// Program & Kegiatan tanpa Edit
 {
   const sk = toolbarActions('SUB_KOMPONEN');
   ok(sk.some(a=>a.kind==='edit') && sk.some(a=>a.kind==='delete') && sk.some(a=>a.addLevel==='AKUN'), 'SUB_KOMPONEN: Tambah Akun + Edit + Hapus');
   const ak = toolbarActions('AKUN');
   ok(ak.some(a=>a.kind==='edit') && ak.some(a=>a.addLevel==='DETAIL') && ak.some(a=>a.kind==='delete'), 'AKUN: Tambah Detail + Edit + Hapus');
-  const kro = toolbarActions('KRO');
-  ok(!kro.some(a=>a.kind==='edit'), 'KRO: tetap tanpa Edit');
+  ['KRO','RO','KOMPONEN'].forEach((s)=>ok(toolbarActions(s).some(a=>a.kind==='edit'), s+': bisa Edit volume/satuan'));
+  ['PROGRAM','KEGIATAN'].forEach((s)=>ok(!toolbarActions(s).some(a=>a.kind==='edit'), s+': tanpa Edit'));
   const det = toolbarActions('DETAIL');
   ok(det.some(a=>a.kind==='edit') && det.some(a=>a.kind==='delete'), 'DETAIL: Edit + Hapus');
 }

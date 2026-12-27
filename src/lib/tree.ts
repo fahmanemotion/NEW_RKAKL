@@ -4,7 +4,7 @@
 // agregasi jumlah ke atas, dan baris-info (Lokasi / Jumlah Komponen Utama / KPPN).
 
 import type { Level, UsulanStruktur } from "@/types/database";
-import { compareKodeHuruf } from './kode-sort';
+import { compareKodeHuruf } from './kode-sort.ts';
 
 export interface GridRow {
   id: string;
