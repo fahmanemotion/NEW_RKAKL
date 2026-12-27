@@ -307,16 +307,17 @@ export function DashboardClient({
             <CardHeader icon={<Layers />} title="Daftar Usulan Kegiatan" count={fmtN(filtered.length)}>
               {filtered.length > 0 && (
                 <dl className="flex flex-wrap items-center gap-2 text-xs">
+                  {/* Warna label = warna SumberChip; angkanya tetap warna teks utama. */}
                   {[
-                    { label: "RM", value: sum.rm },
-                    { label: "BLU", value: sum.blu },
-                    { label: "SBSN", value: sum.sbsn },
+                    { label: "RM", value: sum.rm, cls: "text-brand-600 dark:text-brand-300" },
+                    { label: "BLU", value: sum.blu, cls: "text-peach-700 dark:text-peach-300" },
+                    { label: "SBSN", value: sum.sbsn, cls: "text-navy-500 dark:text-navy-200" },
                   ]
                     .filter((x) => x.value > 0)
                     .map((x) => (
                       <div key={x.label} className="flex gap-1.5 rounded-full border border-foreground/70 bg-muted px-3 py-1.5">
-                        <dt className="text-muted-foreground">{x.label}</dt>
-                        <dd className="font-semibold tabular-nums">{fmtN(x.value)}</dd>
+                        <dt className={`font-bold ${x.cls}`}>{x.label}</dt>
+                        <dd className="font-semibold tabular-nums text-foreground">{fmtN(x.value)}</dd>
                       </div>
                     ))}
                   <div className="flex gap-1.5 rounded-full border border-primary bg-accent px-3 py-1.5 text-accent-foreground">
