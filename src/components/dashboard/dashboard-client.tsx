@@ -374,7 +374,7 @@ export function DashboardClient({
 
             {/* Tabel */}
             <div ref={tabelRef} className="max-h-[62vh] overflow-auto px-3 pb-3">
-              <table className="data-table kepala-warna text-sm">
+              <table className="data-table text-sm">
                 <thead>
                   <tr>
                     <th className="px-3">Kode</th>

@@ -278,10 +278,10 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
                     Detil
                   </th>
                   <th className="px-3 text-right">Volume</th>
-                  <th className="px-3 text-right">
+                  <th className="whitespace-nowrap px-3 text-right">
                     Harga Satuan
                   </th>
-                  <th className="px-3 text-right">
+                  <th className="whitespace-nowrap px-3 text-right">
                     Jumlah Biaya
                   </th>
                   <th className="px-3 text-center">SD</th>

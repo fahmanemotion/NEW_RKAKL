@@ -96,7 +96,7 @@ export function ReferencePicker({ open, title, query, extraHead, okGreen, onPick
 
       <div className="max-h-[46vh] overflow-auto rounded-lg border border-border">
         <table className="data-table zebra text-sm">
-          <thead className="sticky top-0 bg-muted text-xs">
+          <thead>
             <tr>
               <th className="w-56 px-3 py-2 text-left font-semibold">Kode</th>
               <th className="px-3 py-2 text-left font-semibold">Deskripsi</th>

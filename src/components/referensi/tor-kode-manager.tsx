@@ -243,7 +243,7 @@ export function TorKodeManager() {
         )}
       </div>
 
-      <div className="overflow-auto rounded-2xl bg-card card-elevated px-3 pb-3">
+      <div className="overflow-auto rounded-2xl bg-card card-elevated p-3">
         <table className="data-table zebra text-xs">
           <thead>
             <tr>
