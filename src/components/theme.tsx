@@ -26,7 +26,11 @@ export function ThemeToggle() {
       aria-label="Ganti tema"
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
     >
-      {theme === 'dark' ? <Sun /> : <Moon />}
+      {theme === 'dark' ? (
+        <Sun className="fill-peach-400 text-peach-400" />
+      ) : (
+        <Moon className="fill-peach-400 text-peach-600" />
+      )}
     </Button>
   );
 }
