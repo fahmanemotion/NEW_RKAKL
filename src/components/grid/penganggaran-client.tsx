@@ -11,6 +11,7 @@ import {
   Copy,
   ClipboardPaste,
   Rows3,
+  Ruler,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { Button, Card, Select } from "@/components/ui";
@@ -19,6 +20,7 @@ import { toolbarActions, PASTE_TARGETS, type ToolbarAction } from "@/lib/toolbar
 import { fmtN, isKodeOperasional, type Level } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { TAHAP_LABEL, type TahapPagu } from "@/lib/tahap-pagu";
+import { volumeKosong } from "@/lib/salin-volume";
 import { usePenganggaran } from "@/store/penganggaran";
 import { usePresenceSetter } from "@/components/shell/presence";
 import {
@@ -52,6 +54,7 @@ import { KomponenVolForm } from "./komponen-vol-form";
 import { HeaderForm } from "./header-form";
 import { KroFilterModal, type KroOption } from "./kro-filter-modal";
 import { KroIzinPanel } from "./kro-izin-panel";
+import { SalinVolumeModal } from "./salin-volume-modal";
 import { useKroKlaim } from "./use-kro-klaim";
 import { DetailForm, type DetailValues } from "./detail-form";
 import type { RefRow, RefQuery } from "@/lib/penganggaran-api";
@@ -102,7 +105,8 @@ export function PenganggaranClient({
 }: {
   header: UsulanHeader;
   initialRows: UsulanStruktur[];
-  me: { id: string; nama: string | null };
+  /** bolehUbah = Administrator/Operator; peran lain hanya melihat (sama dengan aturan database). */
+  me: { id: string; nama: string | null; bolehUbah: boolean };
 }) {
   const [rows, setRows] = React.useState<UsulanStruktur[]>(initialRows);
   const [status, setStatus] = React.useState<string>(header.status);
@@ -209,7 +213,10 @@ export function PenganggaranClient({
   }, [refresh]);
 
   // Realtime: segarkan grid saat struktur usulan ini berubah.
+  // Ditunda sebentar agar perubahan beruntun (mis. mengisi puluhan volume) cukup
+  // satu kali muat ulang.
   React.useEffect(() => {
+    let tunda: ReturnType<typeof setTimeout> | undefined;
     const ch = createClient()
       .channel("struktur:" + header.id)
       .on(
@@ -220,10 +227,14 @@ export function PenganggaranClient({
           table: "usulan_struktur",
           filter: `usulan_id=eq.${header.id}`,
         },
-        refresh,
+        () => {
+          clearTimeout(tunda);
+          tunda = setTimeout(() => void refresh().catch(() => {}), 400);
+        },
       )
       .subscribe();
     return () => {
+      clearTimeout(tunda);
       createClient().removeChannel(ch);
     };
   }, [header.id, refresh]);
@@ -389,6 +400,20 @@ export function PenganggaranClient({
     }
   }
 
+  // Komponen tanpa volume di KRO yang sedang saya buka → tawarkan salin volume.
+  const [salinVolume, setSalinVolume] = React.useState(false);
+  const [pesanVolume, setPesanVolume] = React.useState<string | null>(null);
+  React.useEffect(() => setPesanVolume(null), [visibleKros]);
+  const jumlahVolumeKosong = React.useMemo(
+    () => (visibleKros.size ? filterByKros(rows, visibleKros).filter(volumeKosong).length : 0),
+    [rows, visibleKros],
+  );
+  async function onVolumeTersalin(terisi: number) {
+    setSalinVolume(false);
+    setPesanVolume(`${terisi} volume komponen terisi.`);
+    await refresh().catch(() => {});
+  }
+
   // Program & Kegiatan kini node nyata di pohon. Untuk usulan LAMA (belum punya
   // node PROGRAM), tampilkan baris Program/Kegiatan dari header sebagai fallback.
   const hasProgramNode = gridRows.some((r) => r.type === "PROGRAM");
@@ -520,7 +545,7 @@ export function PenganggaranClient({
   // seperti hapus tunggal: rekonsiliasi dari DB agar tampilan akurat & beri tahu
   // bila ada yang gagal terhapus (DELETE 0-baris tidak menghasilkan error).
   async function deleteChecked() {
-    if (checkedRoots.length === 0 || isFinal) return;
+    if (checkedRoots.length === 0 || terkunci) return;
     if (
       !confirm(
         `Hapus ${checkedRoots.length} item terpilih beserta SELURUH turunannya (sampai detail)?`,
@@ -1112,6 +1137,7 @@ export function PenganggaranClient({
   }
 
   const isFinal = status === "Final";
+  const terkunci = isFinal || !me.bolehUbah;
 
   async function onFinalize() {
     if (isFinal) return;
@@ -1250,7 +1276,7 @@ export function PenganggaranClient({
                   ? "secondary"
                   : "default";
             const disabled =
-              isFinal ||
+              terkunci ||
               (lockedByOther &&
                 (a.kind === "add" ||
                   a.kind === "edit" ||
@@ -1278,7 +1304,7 @@ export function PenganggaranClient({
               size="sm"
               className="h-8"
               title={`Salin ${checkedRoots.length} item terpilih (subtree ikut)`}
-              disabled={isFinal}
+              disabled={terkunci}
               onClick={copyChecked}
             >
               <Copy className="size-4" /> Salin{clip ? " ulang" : ""} ({checkedRoots.length})
@@ -1291,7 +1317,7 @@ export function PenganggaranClient({
               variant="destructive"
               className="h-8"
               title={`Hapus ${checkedRoots.length} item terpilih (subtree ikut)`}
-              disabled={isFinal}
+              disabled={terkunci}
               onClick={deleteChecked}
             >
               <Trash2 className="size-4" /> Hapus ({checkedRoots.length})
@@ -1308,7 +1334,7 @@ export function PenganggaranClient({
                   ? "Tempel ke induk yang dipilih"
                   : "Pilih dulu induk tujuan yang sesuai (Komponen ← Sub, Sub ← Akun, Akun ← Detail)"
               }
-              disabled={isFinal || pasting || !canPaste}
+              disabled={terkunci || pasting || !canPaste}
               onClick={onPaste}
             >
               <ClipboardPaste className="size-4" />{" "}
@@ -1347,7 +1373,7 @@ export function PenganggaranClient({
           >
             <Save className="size-4" />
           </Button>
-          {isFinal ? (
+          {!me.bolehUbah ? null : isFinal ? (
             <Button
               variant="outline"
               size="sm"
@@ -1373,7 +1399,12 @@ export function PenganggaranClient({
         </div>
       </div>
 
-      {isFinal && (
+      {!me.bolehUbah && (
+        <p className="rounded-xl bg-muted px-4 py-2.5 text-xs text-muted-foreground">
+          Peran Anda hanya dapat melihat rincian ini. Perubahan dilakukan oleh Operator atau Administrator.
+        </p>
+      )}
+      {isFinal && me.bolehUbah && (
         <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">
           Tahap ini sudah <strong>Final</strong> dan terkunci dari perubahan.
           Tahap pagu berikutnya kini dapat dibuat dari halaman Penganggaran. Bila
@@ -1390,6 +1421,23 @@ export function PenganggaranClient({
             <Rows3 className="size-4" />
             {visibleKros.size} KRO dipilih
           </Button>
+          {me.bolehUbah && jumlahVolumeKosong > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              disabled={isFinal}
+              title={isFinal ? "Usulan sudah Final. Klik Buka Final dulu." : "Isi volume yang masih kosong dari tahap atau tahun lain"}
+              onClick={() => setSalinVolume(true)}
+            >
+              <Ruler className="size-4" /> Salin volume ({jumlahVolumeKosong} kosong)
+            </Button>
+          )}
+          {pesanVolume && (
+            <span role="status" className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="size-3.5" /> {pesanVolume}
+            </span>
+          )}
           <span className="ml-auto text-muted-foreground">
             {visibleKros.size > 0 && (
               <span className="mr-3 italic">Klik 2× Komponen untuk buka rincian</span>
@@ -1500,6 +1548,15 @@ export function PenganggaranClient({
         onBatal={kro.batal}
         onClose={() => setKroModalOpen(false)}
       />
+      {salinVolume && !kroModalTampil && (
+        <SalinVolumeModal
+          usulanId={header.id}
+          rows={rows}
+          kros={visibleKros}
+          onClose={() => setSalinVolume(false)}
+          onSelesai={onVolumeTersalin}
+        />
+      )}
       <KroIzinPanel
         masuk={kro.masuk}
         hilang={kro.hilang}

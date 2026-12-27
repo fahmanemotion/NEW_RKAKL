@@ -139,6 +139,10 @@ async function GridLoader({
     fetchStrukturServer(usulanId),
     getCurrentUser(),
   ]);
-  const me = { id: cu?.id ?? "", nama: cu?.nama ?? null };
+  const me = {
+    id: cu?.id ?? "",
+    nama: cu?.nama ?? null,
+    bolehUbah: cu?.role === "Administrator" || cu?.role === "Operator",
+  };
   return <PenganggaranClient header={header} initialRows={rows} me={me} />;
 }
