@@ -1402,7 +1402,7 @@ export function PenganggaranClient({
       {kroOptions.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 px-1 py-1 text-xs">
           <span className="font-medium text-muted-foreground">Filter tampilan:</span>
-          <Button variant="outline" size="sm" className="h-8" onClick={() => setKroModalOpen(true)}>
+          <Button variant="accent" size="sm" className="h-8 focus-visible:ring-ring" onClick={() => setKroModalOpen(true)}>
             <Rows3 className="size-4" />
             {visibleKros.size} KRO dipilih
           </Button>
