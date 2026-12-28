@@ -47,7 +47,7 @@ export default async function Page({
       <div className="space-y-4">
         <Link
           href="/penganggaran"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" /> Kembali ke daftar usulan
         </Link>
@@ -103,7 +103,7 @@ export default async function Page({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/penganggaran?tahun=${header.tahun_anggaran}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-4 text-sm font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" /> Kembali ke daftar usulan
         </Link>
