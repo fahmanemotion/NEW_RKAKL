@@ -348,24 +348,24 @@ function simpanBerkas(blob: Blob, nama: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Huruf tiap tingkat = cetakan POK (WARNA & GAYA di lib/pok-pdf.ts); mode gelap memakai versi terangnya. */
+const HURUF_POK: Partial<Record<string, string>> = {
+  PROGRAM: "text-[#0c0c5e] dark:text-indigo-300",
+  KEGIATAN: "text-[#0000ff] dark:text-blue-400",
+  KRO: "text-[#b10301] dark:text-red-400",
+  RO: "font-bold",
+  KOMPONEN: "font-bold",
+  SUB_KOMPONEN: "italic",
+};
+
 function KKRowView({ r }: { r: KKRow }) {
-  const heavy = r.level === "PROGRAM" || r.level === "KEGIATAN";
-  const isStruct =
-    r.level !== "DETAIL" && r.level !== "AKUN" && r.level !== "SUB_KOMPONEN";
   return (
-    <tr>
+    <tr className={HURUF_POK[r.level]}>
       <td className="px-3 py-2">
-        <div
-          className={`${heavy ? "font-bold" : isStruct ? "font-medium" : ""}`}
-          style={{ paddingLeft: r.depth * 12 }}
-        >
-          {r.kode && (
-            <span className="mr-1 tabular-nums text-muted-foreground">
-              {r.kode}
-            </span>
-          )}
+        <div style={{ paddingLeft: r.depth * 12 }}>
+          {r.kode && <span className="mr-1.5 tabular-nums">{r.kode}</span>}
           {r.isDetail ? "- " : ""}
-          {r.uraian}
+          <span className={r.level === "AKUN" ? "underline underline-offset-2" : undefined}>{r.uraian}</span>
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
