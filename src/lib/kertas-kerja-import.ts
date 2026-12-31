@@ -67,7 +67,7 @@ export function levelOf(kode: string, uraian: string): string | null {
     if (/^\d{6}$/.test(kode)) return "AKUN";
     if (/^\d{4}$/.test(kode)) return "KEGIATAN";
     if (/^\d{3}$/.test(kode)) return "KOMPONEN";
-    if (/^[A-Z]$/.test(kode)) return "SUB_KOMPONEN";
+    if (/^[A-Z]{1,3}$/.test(kode)) return "SUB_KOMPONEN"; // A..Z, AA..AZ, BA..BZ, dst. (batas sama dengan form)
     return null;
   }
   if (s.length === 2) {

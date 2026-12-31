@@ -10,6 +10,7 @@ ok(levelOf("3996.AE002","x")==="RO","3996.AE002 = RO (format baru 2 huruf+3 angk
 ok(levelOf("3996.AEC.002","x")==="RO","3996.AEC.002 = RO (format lama 3 segmen)");
 ok(levelOf("051","x")==="KOMPONEN","051 = KOMPONEN");
 ok(levelOf("A","x")==="SUB_KOMPONEN","A = SUB_KOMPONEN");
+ok(["Z","AA","AZ","BA","BZ"].every(k=>levelOf(k,"x")==="SUB_KOMPONEN"),"Z, AA, AZ, BA, BZ = SUB_KOMPONEN");
 ok(levelOf("525112","x")==="AKUN","525112 = AKUN");
 ok(levelOf("","Goodie Bag")==="DETAIL","kode kosong + uraian (tanpa '-') = DETAIL");
 ok(levelOf("","- Spanduk")==="DETAIL","kode kosong + '- ' = DETAIL (format lama)");
@@ -81,6 +82,16 @@ ok(spanduk && spanduk.level==="DETAIL" && spanduk.segments===null,"detail '- Spa
   ok(induk("Map")==="Yudisium" && induk("Buku")==="Yudisium" && induk("Toga")==="Wisuda" && induk("Yudisium")==="Barang","detail masuk ke header-nya");
   ok(induk("Lepas awal")==="Barang" && induk("Lepas akhir")==="Barang" && induk("Narasumber")==="Jasa","detail di luar header tetap di bawah akun");
   ok(p.total===1070 && cari("Map").sumber_dana==="BLU" && cari("Map").jenis_belanja==="NON_OPS","total tidak terhitung dua kali, detail tetap mewarisi akun");
+}
+// Sub Komponen sesudah Z (AA, AB, BA, ...); dulu dilewati sehingga isinya bergabung ke Z.
+{
+  const kode = ["Z","AA","AB","BA"];
+  const p = parseKertasKerja([row({1:"022.12.DL",2:"Program"}),row({1:"3996",2:"Keg"}),row({1:"3996.SAB",2:"KRO"}),row({1:"3996.SAB.005",2:"RO"}),row({1:"601",2:"Dukungan"}),
+    ...kode.flatMap((k,i)=>[row({1:k,2:"Sub "+k}),row({1:"525112",2:"Barang",32:"BLU"}),row({2:"- Isi "+k,18:1,20:100*(i+1),21:100*(i+1)})]),
+  ]);
+  const cari = (id) => p.nodes.find(n=>n.tempId===id);
+  ok(p.counts.SUB_KOMPONEN===4 && p.counts.AKUN===4,"Z, AA, AB, BA masing-masing menjadi Sub Komponen sendiri");
+  ok(kode.every(k=>cari(cari(p.nodes.find(n=>n.uraian==="Isi "+k).parentTempId).parentTempId).kode===k),"rincian AA/AB/BA tidak bergabung ke Z");
 }
 // ketiga detail menempel ke satu akun yang sama (hasil merge)
 const akunIds=new Set(res.nodes.filter(n=>n.level==="DETAIL").map(n=>n.parentTempId));
