@@ -6,9 +6,8 @@ import { cn } from "@/lib/utils";
 import { listTorKomponen, buildTorForKomponen, type TorKomponenItem } from "@/lib/tor-data";
 import { saveTorTemplateForUsulan, listIndeksPustaka, type IndeksPustaka } from "@/lib/tor-isi-api";
 import { cocokkanBank, statusTor, type StatusTor } from "@/lib/tor-cocok";
-import { buatZipTor } from "@/lib/tor-massal";
 import { NAMA_BAGIAN, type BagianTor } from "@/lib/tor-bank";
-import { generateTorDocx, downloadBlob } from "@/lib/tor-generate";
+import { downloadBlob } from "@/lib/unduh-berkas";
 import { TorEditor } from "@/components/laporan/tor-editor";
 import { TorPreviewModal } from "@/components/laporan/tor-preview";
 import { TorBankImport } from "@/components/referensi/tor-bank-import";
@@ -264,6 +263,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setErr(null);
     try {
       const { tokens, logo, filename, rab, narasi, tahapan, kosong } = await buildTorForKomponen(usulanId, k.id);
+      const { generateTorDocx } = await import("@/lib/tor-generate");
       const blob = generateTorDocx(tokens, logo, rab, narasi, tahapan);
       setPreview({ blob, filename });
       ingatkanKosong(k, kosong);
@@ -279,6 +279,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setErr(null);
     try {
       const { tokens, logo, filename, rab, narasi, tahapan, kosong } = await buildTorForKomponen(usulanId, k.id);
+      const { generateTorDocx } = await import("@/lib/tor-generate");
       const blob = generateTorDocx(tokens, logo, rab, narasi, tahapan);
       downloadBlob(blob, filename);
       ingatkanKosong(k, kosong);
@@ -335,6 +336,7 @@ export function TorSection({ usulanList }: { usulanList: TorUsulanOpt[] }) {
     setErr(null);
     setPeringatan(null);
     try {
+      const { buatZipTor } = await import("@/lib/tor-massal");
       const { zip, belumLengkap } = await buatZipTor(
         usulanId,
         bisaDibuat.map((it) => ({ id: it.id, periksa: status.get(it.id) === "periksa" })),

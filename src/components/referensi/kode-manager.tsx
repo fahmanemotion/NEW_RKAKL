@@ -54,7 +54,8 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
   const [addOpen, setAddOpen] = React.useState(false);
   const [addBusy, setAddBusy] = React.useState(false);
   // Komponen yang sudah dipakai di kertas kerja/usulan → tak boleh dihapus.
-  const [usedIds, setUsedIds] = React.useState<Set<string>>(new Set());
+  // null = masih diperiksa; tabelnya sudah tampil, tombol hapus menyusul.
+  const [usedIds, setUsedIds] = React.useState<Set<string> | null>(null);
 
   async function onSaveAdd(p: ManualKodePath) {
     setAddBusy(true);
@@ -85,6 +86,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
   }
 
   async function onDelete(r: KodePathRow) {
+    if (!usedIds) return;
     if (usedIds.has(r.komponenId)) {
       alert(
         `Komponen "${r.komponen} — ${r.komponenNama}" sudah dipakai pada kertas kerja/usulan, sehingga tidak dapat dihapus.`,
@@ -142,6 +144,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
     }
   }
 
+  const pemeriksaan = React.useRef(0);
   const load = React.useCallback(async () => {
     setLoading(true);
     setErr(null);
@@ -149,11 +152,10 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
       const paths = await listKodePaths();
       setRows(paths);
       // Tandai komponen yang sudah dipakai (agar tombol hapus dinonaktifkan).
-      try {
-        setUsedIds(await listUsedRefIds(paths.map((p) => p.komponenId)));
-      } catch {
-        setUsedIds(new Set());
-      }
+      const ke = ++pemeriksaan.current;
+      const pakai = (ids: Set<string>) => ke === pemeriksaan.current && setUsedIds(ids);
+      setUsedIds(null);
+      listUsedRefIds(paths.map((p) => p.komponenId)).then(pakai, () => pakai(new Set()));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -348,7 +350,7 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                         >
                           <Pencil className="size-4" />
                         </button>
-                        {usedIds.has(r.komponenId) ? (
+                        {usedIds?.has(r.komponenId) ? (
                           <span
                             className="cursor-not-allowed grid size-8 place-items-center rounded-full text-muted-foreground/60"
                             title="Kode sudah dipakai di kertas kerja/usulan — tidak dapat dihapus"
@@ -357,8 +359,9 @@ export function KodeManager() {  const [rows, setRows] = React.useState<KodePath
                           </span>
                         ) : (
                           <button
-                            className="grid size-8 place-items-center rounded-full text-destructive hover:bg-destructive/10"
-                            title="Hapus komponen"
+                            className="grid size-8 place-items-center rounded-full text-destructive hover:bg-destructive/10 disabled:opacity-40"
+                            title={usedIds ? "Hapus komponen" : "Memeriksa pemakaian…"}
+                            disabled={!usedIds}
                             onClick={() => onDelete(r)}
                           >
                             <Trash2 className="size-4" />

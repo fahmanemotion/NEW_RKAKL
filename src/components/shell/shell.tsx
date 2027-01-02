@@ -8,7 +8,7 @@ import { cn, initials } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme';
 import { Brand } from './brand';
 import { KeteranganMenu } from './keterangan-menu';
-import { NAV, navForRole, type NavItem } from './nav';
+import { menuAktif, NAV, navForRole, type NavItem } from './nav';
 import { PresenceProvider, PresencePanel } from './presence';
 import { RouteProgress, LinkPendingIcon } from '@/components/ui/loading';
 import type { CurrentUser } from '@/lib/auth';
@@ -24,7 +24,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
   const [lipat, setLipat] = React.useState(false);
   const sidebarRef = React.useRef<HTMLElement>(null);
   const items = navForRole(user.role);
-  const title = NAV.find((n) => pathname.startsWith(n.href))?.label ?? '';
+  const title = NAV.find((n) => menuAktif(n, pathname))?.label ?? '';
 
   React.useEffect(() => {
     try { setLipat(localStorage.getItem(LIPAT_KEY) === '1'); } catch { /* abaikan */ }
@@ -156,7 +156,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
                   </div>
                   <ul className="space-y-1">
                     {list.map((it) => {
-                      const active = pathname.startsWith(it.href);
+                      const active = menuAktif(it, pathname);
                       return (
                         <li key={it.href}>
                           <Link

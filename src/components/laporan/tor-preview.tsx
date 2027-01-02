@@ -3,7 +3,7 @@ import React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui";
 import { Download, Loader2, AlertTriangle } from "lucide-react";
-import { downloadBlob } from "@/lib/tor-generate";
+import { downloadBlob } from "@/lib/unduh-berkas";
 
 /**
  * docx-preview tidak merender grup drawing (wpg) pada cover, sehingga logo &

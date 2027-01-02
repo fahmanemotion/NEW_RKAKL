@@ -29,6 +29,7 @@ import {
   updateUserAction,
   resetPasswordAction,
   deleteUserAction,
+  type ListResult,
 } from "@/app/(dashboard)/pengguna/actions";
 
 interface Role {
@@ -78,20 +79,25 @@ function StatTile({
 
 export function PenggunaClient({
   isAdmin,
+  daftarAwal,
   currentUser,
   roles,
   satkers,
 }: {
   isAdmin: boolean;
+  /** Daftar yang sudah diambil server; null bila bukan Administrator. */
+  daftarAwal: ListResult | null;
   currentUser: CurrentUser;
   roles: Role[];
   satkers: Satker[];
 }) {
-  const [users, setUsers] = React.useState<UserRow[]>([]);
+  const [users, setUsers] = React.useState<UserRow[]>(daftarAwal?.ok ? daftarAwal.users : []);
   const [q, setQ] = React.useState("");
   const [roleFilter, setRoleFilter] = React.useState(ALL_ROLES);
   const [refreshing, setRefreshing] = React.useState(false);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [loadError, setLoadError] = React.useState<string | null>(
+    daftarAwal && !daftarAwal.ok ? daftarAwal.error : null,
+  );
 
   const filtered = React.useMemo(
     () => filterUsers(users, q, roleFilter),
@@ -118,12 +124,6 @@ export function PenggunaClient({
       setRefreshing(false);
     }
   }, []);
-
-  // Muat daftar pengguna di sisi klien (butuh service-role) — bila gagal,
-  // tampilkan pesan, bukan merusak seluruh halaman.
-  React.useEffect(() => {
-    if (isAdmin) void refresh();
-  }, [isAdmin, refresh]);
 
   // Dialog state
   const [addOpen, setAddOpen] = React.useState(false);

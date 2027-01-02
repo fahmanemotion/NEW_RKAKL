@@ -40,19 +40,15 @@ export async function listUsersAction(): Promise<ListResult> {
     await requireAdmin();
     const admin = createAdminClient();
 
-    const { data: list, error } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    });
-    if (error) throw new Error("Auth admin: " + error.message);
-
-    const [pr, rr, sr] = await Promise.all([
+    const [{ data: list, error }, pr, rr, sr] = await Promise.all([
+      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
       admin
         .from("user_profiles")
         .select("id, nama, nip, jabatan, satker_id, role_id"),
       admin.from("roles").select("id, nama"),
       admin.from("master_satker").select("id, nama_satker, kode_satker"),
     ]);
+    if (error) throw new Error("Auth admin: " + error.message);
     if (pr.error) throw new Error("user_profiles: " + pr.error.message);
     if (rr.error) throw new Error("roles: " + rr.error.message);
     if (sr.error) throw new Error("master_satker: " + sr.error.message);

@@ -1,33 +1,26 @@
-import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase-server";
 import {
   MonitoringClient,
   type MonUsulanInput,
 } from "@/components/monitoring/monitoring-client";
-import { PageSkeleton } from "@/components/ui/skeleton";
 
-// Streaming (#2): skeleton konten tampil seketika; data monitoring mengalir masuk.
-export default function MonitoringPage() {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <MonitoringData />
-    </Suspense>
-  );
-}
-
-async function MonitoringData() {
-  await requireUser();
+// Tanpa <Suspense>: datanya ringan (±10 ms), sedangkan React menahan pergantian kerangka → isi
+// sedikitnya 300 ms. Selama menunggu server, ikon menu & bilah atas sudah memberi tanda.
+export default async function MonitoringPage() {
   const sb = (await createServerSupabase()) as unknown as {
     from: (t: string) => any;
   };
 
-  const { data } = await sb
-    .from("usulan_anggaran")
-    .select(
-      "id, tahun_anggaran, tahap_pagu, status, total_anggaran, satker:master_satker!satker_id(id, nama_satker, kode_satker)",
-    )
-    .order("tahun_anggaran", { ascending: false });
+  const [, { data }] = await Promise.all([
+    requireUser(),
+    sb
+      .from("usulan_anggaran")
+      .select(
+        "id, tahun_anggaran, tahap_pagu, status, total_anggaran, satker:master_satker!satker_id(id, nama_satker, kode_satker)",
+      )
+      .order("tahun_anggaran", { ascending: false }),
+  ]);
 
   const usulan: MonUsulanInput[] = (data ?? []).map(
     (u: {

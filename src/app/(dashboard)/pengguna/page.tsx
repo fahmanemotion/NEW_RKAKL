@@ -1,25 +1,16 @@
-import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { PenggunaClient } from "@/components/pengguna/pengguna-client";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { listUsersAction } from "./actions";
 
-// Streaming (#2): skeleton konten tampil seketika; data ringan (roles/satker)
-// mengalir masuk. Daftar pengguna sendiri diambil di sisi klien.
-export default function PenggunaPage() {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <PenggunaData />
-    </Suspense>
-  );
-}
-
-async function PenggunaData() {
+// Tanpa <Suspense>: datanya ringan (±10 ms), sedangkan React menahan pergantian kerangka → isi
+// sedikitnya 300 ms. Selama menunggu server, ikon menu & bilah atas sudah memberi tanda.
+export default async function PenggunaPage() {
   const user = await requireUser();
   const isAdmin = user.role === "Administrator";
 
-  // Hanya baca data ringan (RLS biasa) di server. Daftar pengguna (yang butuh
-  // service-role) diambil di sisi klien agar kegagalannya tidak merusak halaman.
+  // Kegagalan daftar pengguna datang sebagai { ok: false }, jadi tidak merusak halaman.
+  const daftarAwal = isAdmin ? listUsersAction() : null;
   let roles: { id: string; nama: string; deskripsi: string | null }[] = [];
   let satkers: { id: string; nama_satker: string; kode_satker: string }[] = [];
   try {
@@ -42,6 +33,7 @@ async function PenggunaData() {
   return (
     <PenggunaClient
       isAdmin={isAdmin}
+      daftarAwal={await daftarAwal}
       currentUser={{
         id: user.id,
         nama: user.nama ?? "",

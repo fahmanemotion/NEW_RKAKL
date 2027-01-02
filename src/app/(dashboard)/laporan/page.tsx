@@ -1,32 +1,24 @@
-import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase-server";
 import type { LaporanUsulan } from "@/components/laporan/laporan-client";
 import { LaporanHalaman } from "@/components/laporan/laporan-halaman";
-import { PageSkeleton } from "@/components/ui/skeleton";
 
-// Streaming (#2): skeleton konten tampil seketika; daftar usulan (untuk RAB/TOR/
-// impor Kertas Kerja) mengalir masuk setelah query DB selesai.
-export default function LaporanPage() {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <LaporanData />
-    </Suspense>
-  );
-}
-
-async function LaporanData() {
-  await requireUser();
+// Tanpa <Suspense>: datanya ringan (±10 ms), sedangkan React menahan pergantian kerangka → isi
+// sedikitnya 300 ms. Selama menunggu server, ikon menu & bilah atas sudah memberi tanda.
+export default async function LaporanPage() {
   const sb = (await createServerSupabase()) as unknown as {
     from: (t: string) => any;
   };
 
-  const { data } = await sb
-    .from("usulan_anggaran")
-    .select(
-      "id, tahun_anggaran, tahap_pagu, status, total_anggaran, total_header, satker:master_satker!satker_id(nama_satker, kode_satker)",
-    )
-    .order("tahun_anggaran", { ascending: false });
+  const [, { data }] = await Promise.all([
+    requireUser(),
+    sb
+      .from("usulan_anggaran")
+      .select(
+        "id, tahun_anggaran, tahap_pagu, status, total_anggaran, total_header, satker:master_satker!satker_id(nama_satker, kode_satker)",
+      )
+      .order("tahun_anggaran", { ascending: false }),
+  ]);
 
   const usulanList: LaporanUsulan[] = (data ?? []).map(
     (u: {
