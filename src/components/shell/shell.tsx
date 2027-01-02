@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase';
 import { cn, initials } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme';
 import { Brand } from './brand';
+import { KeteranganMenu } from './keterangan-menu';
 import { NAV, navForRole, type NavItem } from './nav';
 import { PresenceProvider, PresencePanel } from './presence';
 import { RouteProgress, LinkPendingIcon } from '@/components/ui/loading';
@@ -21,6 +22,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
   const [open, setOpen] = React.useState(false);
   // Sidebar dilipat (hanya layar besar). Pilihan diingat di peramban ini.
   const [lipat, setLipat] = React.useState(false);
+  const sidebarRef = React.useRef<HTMLElement>(null);
   const items = navForRole(user.role);
   const title = NAV.find((n) => pathname.startsWith(n.href))?.label ?? '';
 
@@ -111,6 +113,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
 
         {/* ── Sidebar: kartu mengambang ───────────────────────────────── */}
         <aside
+          ref={sidebarRef}
           className={cn(
             'fixed bottom-3 left-3 top-3 z-40 flex w-64 -translate-x-[110%] flex-col overflow-y-auto rounded-3xl border border-transparent bg-card card-elevated transition-[transform,width] duration-200 dark:border-border',
             'lg:bottom-5 lg:left-5 lg:top-[76px] lg:z-10 lg:translate-x-0',
@@ -145,7 +148,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
                         onClick={toggleLipat}
                         className="hidden size-7 place-items-center rounded-full border border-foreground/70 text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid"
                         aria-label={lipat ? 'Lebarkan menu' : 'Lipat menu'}
-                        title={lipat ? 'Lebarkan menu' : 'Lipat menu'}
+                        data-tip={lipat ? 'Lebarkan menu' : 'Lipat menu'}
                       >
                         <ChevronLeft className={cn('size-4 transition-transform', lipat && 'rotate-180')} />
                       </button>
@@ -160,7 +163,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
                             href={it.href}
                             onClick={() => setOpen(false)}
                             aria-current={active ? 'page' : undefined}
-                            title={lipat ? it.label : undefined}
+                            data-tip={lipat ? it.label : undefined}
                             className={cn(
                               'flex h-11 items-center gap-3 rounded-full px-4 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                               lipat && 'lg:justify-center lg:px-0',
@@ -184,6 +187,7 @@ export function Shell({ user, satkerLogo, children }: { user: CurrentUser; satke
           {/* Panel kolaborasi (hanya di modul Penganggaran). */}
           <PresencePanel ringkas={lipat} />
         </aside>
+        <KeteranganMenu wadah={sidebarRef} />
 
         {/* ── Konten ──────────────────────────────────────────────────── */}
         <main
