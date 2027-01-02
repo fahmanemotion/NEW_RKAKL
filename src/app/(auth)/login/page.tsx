@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase';
 import { registerActiveSession } from '@/lib/session';
+import { jalankanLaut } from '@/lib/laut-login';
 import { Button, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme';
 import { Brand } from '@/components/shell/brand';
@@ -145,6 +146,10 @@ export default function LoginPage() {
   const [timedOut, setTimedOut] = React.useState(false);
   const [superseded, setSuperseded] = React.useState(false);
   const [showPw, setShowPw] = React.useState(false);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const lautRef = React.useRef<HTMLCanvasElement>(null);
+  const formRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => jalankanLaut(lautRef.current!, panelRef.current!, formRef.current!), []);
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -183,12 +188,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr] lg:p-4">
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <style dangerouslySetInnerHTML={{ __html: STYLES }} />
 
       {/* ── Panel hero (desktop) — scene laut beranimasi ─────────────────── */}
       <div
-        className="sir-scene relative hidden flex-col justify-between overflow-hidden rounded-3xl p-12 text-white lg:flex"
+        className="sir-scene relative hidden flex-col justify-between overflow-hidden rounded-3xl p-12 text-white lg:my-4 lg:ml-4 lg:flex"
         style={{
           backgroundImage:
             'linear-gradient(165deg, #0b1b3e 0%, #0f2452 26%, #1a4a69 58%, #37808c 100%)',
@@ -294,12 +299,14 @@ export default function LoginPage() {
       </div>
 
       {/* ── Panel form ─────────────────────────────────────────────────── */}
-      <div className="relative flex items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-        <div className="absolute right-5 top-5 z-10">
+      <div ref={panelRef} className="relative flex items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+        {/* laut interaktif: ombak mengikuti kursor, perahu layar memutari form */}
+        <canvas ref={lautRef} className="sir-fade pointer-events-none absolute inset-0 size-full lg:[mask-image:linear-gradient(to_right,transparent,black_2rem)]" aria-hidden />
+        <div className="absolute right-5 top-5 z-10 lg:right-9 lg:top-9">
           <ThemeToggle />
         </div>
 
-        <div className="sir-rise relative z-10 w-full max-w-md">
+        <div ref={formRef} className="sir-rise relative z-10 w-full max-w-md">
           <div className="rounded-3xl border border-transparent bg-card p-7 card-elevated dark:border-border sm:p-9">
             {/* merek (mobile) */}
             <div className="mb-7 lg:hidden">
@@ -373,7 +380,8 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <p className="mt-6 text-center text-xs text-muted-foreground">
+          {/* latar sewarna halaman: memutus garis ombak di belakang tulisan */}
+          <p className="mx-auto mt-5 w-fit rounded-full bg-background px-3 py-1 text-center text-xs text-muted-foreground">
             © {new Date().getFullYear()} Politeknik Ilmu Pelayaran Makassar
           </p>
         </div>
