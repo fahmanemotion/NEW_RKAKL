@@ -1,6 +1,6 @@
 // SIPPT — penyiapan data TOR per komponen (untuk generator hal. 1-2).
 import { createClient } from "@/lib/supabase";
-import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { muatStruktur, muatStrukturBersama } from "@/lib/struktur";
 import { terbilang } from "./rab-data";
 import { teksTglTtd, uraiTglTtd, type PengaturanTgl } from "./tgl-ttd";
 import type { TorTokens, RabRow, TahapanRow } from "./tor-generate";
@@ -144,7 +144,7 @@ export interface TorKomponenItem {
 type Konteks = Awaited<ReturnType<typeof loadContext>>;
 
 async function loadContext(usulanId: string) {
-  const [{ data: u }, { data: rows }, { data: tor }, { data: ttd }, { data: pgr }, { data: narasiRows }, { data: tahapanRows }, { data: opsiRows }] = await Promise.all([
+  const [{ data: u }, rows, { data: tor }, { data: ttd }, { data: pgr }, { data: narasiRows }, { data: tahapanRows }, { data: opsiRows }] = await Promise.all([
     sb()
       .from("usulan_anggaran")
       .select(
@@ -157,16 +157,8 @@ async function loadContext(usulanId: string) {
       )
       .eq("id", usulanId)
       .maybeSingle(),
-    // PAGINASI: usulan besar (>1000 node, mis. hasil impor Kertas Kerja) akan
-    // TERPOTONG diam-diam pada query biasa (batas 1000 baris PostgREST) sehingga
-    // sebagian Komponen/Detail HILANG dari dokumen TOR. Pakai helper paginasi
-    // yang sama dengan RAB agar TOR utuh. Bentuk hasil disamakan ({ data }) agar
-    // pola destrukturisasi Promise.all di bawah tetap berlaku.
-    fetchAllStruktur(
-      sb(),
-      usulanId,
-      "id, parent_id, level, kode, uraian, volume, satuan, jumlah, sumber_dana",
-    ).then((rows) => ({ data: rows })),
+    // Selalu dicocokkan dengan database: hasilnya menjadi dokumen.
+    muatStruktur(usulanId),
     sb().from("master_tor_kode").select(
       "komponen, unit_eselon, indikator_ro, indikator_kro, sasaran_program, indikator_kinerja_program, sasaran_kegiatan, indikator_kinerja_kegiatan",
     ),
@@ -178,7 +170,7 @@ async function loadContext(usulanId: string) {
   ]);
   return {
     u,
-    rows: (rows ?? []) as StrukturRow[],
+    rows: rows as StrukturRow[],
     tor: (tor ?? []) as TorKodeRow[],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ttd: (ttd ?? []) as any[],
@@ -195,10 +187,16 @@ async function loadContext(usulanId: string) {
 
 /** Daftar komponen sebuah usulan (untuk dipilih di menu TOR). */
 export async function listTorKomponen(usulanId: string): Promise<TorKomponenItem[]> {
-  return susunKomponen(await loadContext(usulanId));
+  const [rows, { data: narasi, error: e1 }, { data: opsi, error: e2 }] = await Promise.all([
+    muatStrukturBersama(usulanId),
+    sb().from("tor_narasi").select("komponen_id, section_id, teks").eq("usulan_id", usulanId),
+    sb().from("tor_komponen_opsi").select("komponen_id, sumber_dana").eq("usulan_id", usulanId),
+  ]);
+  if (e1 || e2) throw e1 ?? e2;
+  return susunKomponen({ rows: rows as StrukturRow[], narasiRows: narasi ?? [], opsiRows: opsi ?? [] });
 }
 
-function susunKomponen({ rows, narasiRows, opsiRows }: Konteks): TorKomponenItem[] {
+function susunKomponen({ rows, narasiRows, opsiRows }: Pick<Konteks, "rows" | "narasiRows" | "opsiRows">): TorKomponenItem[] {
   const anak = kelompokAnak(rows);
   const narasi = new Map<string, Record<string, string>>();
   for (const r of narasiRows) narasi.set(r.komponen_id, { ...narasi.get(r.komponen_id), [r.section_id]: r.teks ?? "" });

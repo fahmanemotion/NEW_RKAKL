@@ -1,15 +1,12 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/auth";
-import { fetchStrukturServer } from "./data";
 import {
   PenganggaranClient,
   type UsulanHeader,
 } from "@/components/grid/penganggaran-client";
-import { TableSkeleton } from "@/components/ui/skeleton";
 import { TAHAP_LABEL, type TahapPagu } from "@/lib/tahap-pagu";
 import { labelKppn, LOKUS_BAWAAN } from "@/lib/constants";
 
@@ -23,24 +20,26 @@ export default async function Page({
     from: (t: string) => any;
   };
 
-  // Hanya HEADER usulan (satu baris — cepat) yang ditunggu di sini agar breadcrumb
-  // + judul + tahap pagu tampil SEKETIKA. Struktur (bisa ribuan baris & jadi biang
-  // "loading") dialirkan lewat <Suspense> di bawah (streaming #2).
-  const { data: u, error: uErr } = await supabase
-    .from("usulan_anggaran")
-    .select(
-      `
-      id, tahun_anggaran, status, kegiatan_id, tahap_pagu,
-      satker:master_satker!satker_id ( kode_satker, nama_satker, kppn, lokus,
-        unit:master_unit_eselon1!unit_id ( nama,
-          kem:master_kementerian!kementerian_id ( nama,
-            ba:master_ba!ba_id ( kode_ba, nama_ba ) ) ) ),
-      program:master_program!program_id ( kode_program, nama_program ),
-      kegiatan:master_kegiatan!kegiatan_id ( id, kode_kegiatan, nama_kegiatan )
-    `,
-    )
-    .eq("id", usulanId)
-    .single();
+  // Hanya identitas usulan (satu baris). Rinciannya dimuat editor lewat lib/struktur,
+  // bersama menu lain, sehingga tidak diunduh dua kali.
+  const [cu, { data: u, error: uErr }] = await Promise.all([
+    getCurrentUser(),
+    supabase
+      .from("usulan_anggaran")
+      .select(
+        `
+        id, tahun_anggaran, status, kegiatan_id, tahap_pagu,
+        satker:master_satker!satker_id ( kode_satker, nama_satker, kppn, lokus,
+          unit:master_unit_eselon1!unit_id ( nama,
+            kem:master_kementerian!kementerian_id ( nama,
+              ba:master_ba!ba_id ( kode_ba, nama_ba ) ) ) ),
+        program:master_program!program_id ( kode_program, nama_program ),
+        kegiatan:master_kegiatan!kegiatan_id ( id, kode_kegiatan, nama_kegiatan )
+      `,
+      )
+      .eq("id", usulanId)
+      .single(),
+  ]);
 
   if (uErr) {
     return (
@@ -117,32 +116,15 @@ export default async function Page({
         </div>
       </div>
 
-      {/* Grid (struktur berat) dialirkan terpisah — breadcrumb & judul di atas
-          sudah tampil lebih dulu. */}
-      <Suspense fallback={<TableSkeleton rows={14} />}>
-        <GridLoader header={header} usulanId={usulanId} />
-      </Suspense>
+      <PenganggaranClient
+        key={header.id}
+        header={header}
+        me={{
+          id: cu?.id ?? "",
+          nama: cu?.nama ?? null,
+          bolehUbah: cu?.role === "Administrator" || cu?.role === "Operator",
+        }}
+      />
     </div>
   );
-}
-
-// Server Component yang MENUNGGU data berat (struktur + identitas pengguna) lalu
-// merender editor. Dipisah agar bisa dibungkus <Suspense> → streaming.
-async function GridLoader({
-  header,
-  usulanId,
-}: {
-  header: UsulanHeader;
-  usulanId: string;
-}) {
-  const [rows, cu] = await Promise.all([
-    fetchStrukturServer(usulanId),
-    getCurrentUser(),
-  ]);
-  const me = {
-    id: cu?.id ?? "",
-    nama: cu?.nama ?? null,
-    bolehUbah: cu?.role === "Administrator" || cu?.role === "Operator",
-  };
-  return <PenganggaranClient header={header} initialRows={rows} me={me} />;
 }

@@ -18,12 +18,10 @@ import {
 import { Card, Button, Badge, CardHeader } from "@/components/ui";
 import { ShareBar } from "@/components/dashboard/ringkasan";
 import { PageHero, HeroSelect } from "@/components/ui/page-hero";
-import { createClient } from "@/lib/supabase";
-import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { useStruktur } from "@/lib/struktur";
 import { fmtN, fmtPersen, fmtRp } from "@/lib/constants";
 import { STATUS_COLOR, STATUS_COLOR_LAIN, type Status } from "@/lib/constants";
 import { TAHAP_LABEL, TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
-import type { UsulanStruktur } from "@/types/database";
 import { buildKertasKerja } from "@/lib/kertas-kerja";
 import {
   rekapSumber,
@@ -96,35 +94,7 @@ export function LaporanClient({
     [usulanList, tahun, tahap],
   );
 
-  const [rows, setRows] = React.useState<UsulanStruktur[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [gagalMuat, setGagalMuat] = React.useState(false);
-  React.useEffect(() => {
-    if (!usulan) {
-      setRows([]);
-      return;
-    }
-    let alive = true;
-    // Kosongkan dulu: selama tahap baru dimuat (atau bila gagal), angka tahap
-    // sebelumnya tidak boleh tampil atau terunduh dengan nama tahap yang baru.
-    setRows([]);
-    setGagalMuat(false);
-    setLoading(true);
-    fetchAllStruktur(createClient(), usulan.id)
-      .then((data) => {
-        if (!alive) return;
-        setRows(data as UsulanStruktur[]);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setGagalMuat(true);
-        setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [usulan]);
+  const { rows, loading, cocok, galat } = useStruktur(usulan);
 
   const kk = React.useMemo(() => buildKertasKerja(rows), [rows]);
   const sumber = React.useMemo(
@@ -197,7 +167,8 @@ export function LaporanClient({
   }
 
   const noData = usulanList.length === 0;
-  const ready = !!usulan && kk.rows.length > 0;
+  // Dokumen hanya dibuat dari rincian yang sudah dicocokkan dengan database.
+  const ready = !!usulan && kk.rows.length > 0 && cocok;
 
   return (
     <div className="space-y-5">
@@ -251,7 +222,7 @@ export function LaporanClient({
       ) : kk.rows.length === 0 ? (
         <Card className="p-10 text-center text-sm text-muted-foreground">
           <Inbox className="mx-auto mb-2 size-6" />
-          {gagalMuat
+          {galat
             ? "Rincian gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman ini."
             : "Tahap ini belum memiliki rincian."}
         </Card>
@@ -398,6 +369,7 @@ export function LaporanClient({
 
           <RabSection
             rows={kk.rows}
+            siap={ready}
             ctx={{
               satker: usulan.satkerNama,
               satkerKode: usulan.satkerKode,

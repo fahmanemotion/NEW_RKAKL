@@ -20,12 +20,10 @@ import {
   type UsulanRingkas,
 } from "@/components/dashboard/ringkasan";
 import { Pagination } from "@/components/ui/pagination";
-import { createClient } from "@/lib/supabase";
-import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { useStruktur } from "@/lib/struktur";
 import { fmtN } from "@/lib/constants";
 import { ambilHalaman } from "@/lib/paginasi";
 import { TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
-import type { UsulanStruktur } from "@/types/database";
 import {
   buildDashboardRows,
   summarize,
@@ -100,44 +98,7 @@ export function DashboardClient({
   );
 
   // ── Muat struktur usulan terpilih ───────────────────────────────────────
-  const [rows, setRows] = React.useState<UsulanStruktur[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [loadErr, setLoadErr] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (!usulan) {
-      setRows([]);
-      return;
-    }
-    let alive = true;
-    setLoading(true);
-    setLoadErr(null);
-    // Hanya kolom yang dipakai agregasi dashboard (tanpa volume_rincian JSON &
-    // kolom klaim) → payload jauh lebih kecil untuk usulan besar, muat lebih cepat.
-    fetchAllStruktur(
-      createClient(),
-      usulan.id,
-      "id, parent_id, level, kode, uraian, volume, satuan, harga, jumlah, sumber_dana, jenis_belanja",
-    )
-      .then((data) => {
-        if (!alive) return;
-        setRows(data as UsulanStruktur[]);
-        setLoading(false);
-      })
-      .catch((e) => {
-        if (!alive) return;
-        console.error("Gagal memuat struktur usulan:", e);
-        setRows([]);
-        setLoadErr(
-          (e as { message?: string })?.message ??
-            "Gagal memuat data usulan. Coba muat ulang halaman.",
-        );
-        setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [usulan]);
+  const { rows, loading, galat: loadErr } = useStruktur(usulan);
 
   const akunRows = React.useMemo(() => buildDashboardRows(rows), [rows]);
 

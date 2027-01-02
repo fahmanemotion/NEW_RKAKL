@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { Badge, Card, Select } from "@/components/ui";
 import { DeleteUsulanButton } from "@/components/penganggaran/delete-usulan-button";
+import { siapkanStruktur } from "@/lib/struktur";
 import { fmtRp, STATUS_COLOR, type Status } from "@/lib/constants";
 import {
   pilihTahun,
@@ -108,6 +109,7 @@ export function UsulanList({ rows }: { rows: UsulanListRow[] }) {
               >
                 <Link
                   href={`/penganggaran/${u.id}`}
+                  onPointerDown={() => siapkanStruktur(u.id)}
                   className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-card text-base font-bold tabular-nums text-primary sm:grid">

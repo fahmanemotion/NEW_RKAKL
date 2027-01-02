@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { Button, Card, Select } from "@/components/ui";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { flattenForGrid, subtreeIds, filterByKros, checkedRootNodes, type GridRow } from "@/lib/tree";
 import { toolbarActions, PASTE_TARGETS, type ToolbarAction } from "@/lib/toolbar";
 import { fmtN, isKodeOperasional, type Level } from "@/lib/constants";
@@ -29,7 +30,6 @@ import {
   pasteNode,
   editNode,
   setSumberDetail,
-  fetchStruktur,
   refQueryFor,
   getAkunMeta,
   resolveKomponenRoIds,
@@ -38,6 +38,7 @@ import {
   resolveKroIds,
   setUsulanStatus,
 } from "@/lib/penganggaran-api";
+import { muatStruktur, strukturTersimpan } from "@/lib/struktur";
 import type { UsulanStruktur } from "@/types/database";
 import { reopenUsulanAction } from "@/app/(dashboard)/penganggaran/actions";
 import {
@@ -97,15 +98,17 @@ type DetailState = {
 
 export function PenganggaranClient({
   header,
-  initialRows,
   me,
 }: {
   header: UsulanHeader;
-  initialRows: UsulanStruktur[];
   /** bolehUbah = Administrator/Operator; peran lain hanya melihat (sama dengan aturan database). */
   me: { id: string; nama: string | null; bolehUbah: boolean };
 }) {
-  const [rows, setRows] = React.useState<UsulanStruktur[]>(initialRows);
+  // Rincian yang sudah pernah dibuka tampil seketika, lalu dicocokkan dengan database oleh
+  // refresh() di bawah. Simpanan kosong tidak dipercaya: bisa jadi baru saja diisi.
+  const [rows, setRows] = React.useState<UsulanStruktur[]>(() => strukturTersimpan(header.id) ?? []);
+  const [dimuat, setDimuat] = React.useState(rows.length > 0);
+  const [galatMuat, setGalatMuat] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<string>(header.status);
   const [finalizing, setFinalizing] = React.useState(false);
   const [reopening, setReopening] = React.useState(false);
@@ -149,8 +152,12 @@ export function PenganggaranClient({
   const refresh = React.useCallback(async () => {
     setSyncing(true);
     try {
-      const data = await fetchStruktur(header.id);
-      setRows(data);
+      setRows(await muatStruktur(header.id));
+      setDimuat(true);
+      setGalatMuat(null);
+    } catch (e) {
+      setGalatMuat((e as Error).message);
+      throw e;
     } finally {
       setSyncing(false);
     }
@@ -197,17 +204,13 @@ export function PenganggaranClient({
     }
   }
 
-  // Revalidate-on-open (#4): saat editor dibuka — termasuk ketika halaman
-  // DISAJIKAN DARI ROUTER CACHE yang mungkin basi (mis. kembali ke usulan dalam
-  // 30 dtk) — tarik sekali kondisi DB terkini. `initialRows` dipakai untuk paint
-  // pertama (INSTAN), lalu diselaraskan agar grid tak pernah menampilkan data
-  // tertinggal (mis. suntingan sendiri yang belum tercermin di cache). Guard ref
-  // mencegah pemanggilan ganda di React StrictMode (dev).
+  // Saat editor dibuka: tarik kondisi database terkini. Guard ref mencegah pemanggilan
+  // ganda di React StrictMode (dev).
   const didOpenSync = React.useRef(false);
   React.useEffect(() => {
     if (didOpenSync.current) return;
     didOpenSync.current = true;
-    void refresh();
+    void refresh().catch(() => {});
   }, [refresh]);
 
   // Realtime: segarkan grid saat struktur usulan ini berubah.
@@ -342,7 +345,7 @@ export function PenganggaranClient({
   }, [visibleKros, expandedKomp, rows, allGridRows, kroOptions, header.kppn, header.lokus]);
 
   // Muat kandidat sumber salinan saat usulan masih Draft & belum berisi rincian.
-  const isEmptyDraft = header.status !== "Final" && rows.length === 0;
+  const isEmptyDraft = dimuat && header.status !== "Final" && rows.length === 0;
   React.useEffect(() => {
     if (!isEmptyDraft) {
       setCopySources([]);
@@ -545,7 +548,7 @@ export function PenganggaranClient({
       setCheckedIds(new Set());
       setClip(null);
       select(null);
-      const fresh = await fetchStruktur(header.id);
+      const fresh = await muatStruktur(header.id);
       setRows(fresh);
       const gagal = fresh.filter((r) => toDelete.has(r.id)).length;
       if (gagal > 0)
@@ -1106,7 +1109,7 @@ export function PenganggaranClient({
       // menghasilkan error, sehingga penghapusan lokal saja bisa membuat item
       // "hilang di layar padahal masih ada di database" lalu muncul lagi saat
       // disegarkan. Dengan menarik ulang kondisi nyata DB, tampilan SELALU akurat.
-      const fresh = await fetchStruktur(header.id);
+      const fresh = await muatStruktur(header.id);
       setRows(fresh);
       const gagal = fresh.filter((r) => target.has(r.id)).length;
       if (gagal > 0)
@@ -1185,6 +1188,20 @@ export function PenganggaranClient({
       <Rows3 className="size-4" />
     ) : (
       <Plus className="size-4" />
+    );
+
+  // Selama rincian belum ada, tombol apa pun belum boleh dipakai: usulan akan tampak kosong.
+  if (!dimuat)
+    return galatMuat && !syncing ? (
+      <Card className="p-10 text-center text-sm text-muted-foreground">
+        <p>Rincian gagal dimuat. Periksa koneksi internet, lalu coba lagi.</p>
+        <p className="mt-1 text-xs">{galatMuat}</p>
+        <Button className="mt-4" size="sm" onClick={() => void refresh().catch(() => {})}>
+          Coba lagi
+        </Button>
+      </Card>
+    ) : (
+      <TableSkeleton rows={14} />
     );
 
   return (

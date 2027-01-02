@@ -8,12 +8,10 @@ import { Card, Button, Badge, SumberChip } from "@/components/ui";
 import { PageHero, HeroSelect } from "@/components/ui/page-hero";
 import { RabPreviewModal } from "@/components/laporan/rab-preview";
 import { sheetToStyledHtml } from "@/lib/xlsx-preview";
-import { createClient } from "@/lib/supabase";
-import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { useStruktur } from "@/lib/struktur";
 import { fmtN, fmtRp } from "@/lib/constants";
 import { TAHAP_LABEL, TAHAP_ORDER, type TahapPagu } from "@/lib/tahap-pagu";
 import { STATUS_COLOR, STATUS_COLOR_LAIN, type Status } from "@/lib/constants";
-import type { UsulanStruktur } from "@/types/database";
 import {
   buildKertasKerja,
   unitKodeFromRows,
@@ -79,36 +77,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
     [usulanList, tahun, tahap],
   );
 
-  const [rows, setRows] = React.useState<UsulanStruktur[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [gagalMuat, setGagalMuat] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!usulan) {
-      setRows([]);
-      return;
-    }
-    let alive = true;
-    // Kosongkan dulu: selama tahap baru dimuat (atau bila gagal), rincian tahap
-    // sebelumnya tidak boleh terunduh dengan nama tahap yang baru.
-    setRows([]);
-    setGagalMuat(false);
-    setLoading(true);
-    fetchAllStruktur(createClient(), usulan.id)
-      .then((data) => {
-        if (!alive) return;
-        setRows(data as UsulanStruktur[]);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setGagalMuat(true);
-        setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [usulan]);
+  const { rows, loading, cocok, galat } = useStruktur(usulan);
 
   const kk = React.useMemo(() => buildKertasKerja(rows), [rows]);
 
@@ -173,6 +142,8 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
 
   const noData = usulanList.length === 0;
   const ready = !!usulan && kk.rows.length > 0;
+  // Dokumen hanya dibuat dari rincian yang sudah dicocokkan dengan database.
+  const siapUnduh = ready && cocok;
 
   return (
     <div className="space-y-5">
@@ -209,16 +180,16 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
             </option>
           ))}
         </HeroSelect>
-        <Button variant="glass" onClick={onPreview} disabled={!ready || previewBusy}>
+        <Button variant="glass" onClick={onPreview} disabled={!siapUnduh || previewBusy}>
           {previewBusy ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />} Pratinjau
         </Button>
-        <Button variant="glass" onClick={download} disabled={!ready} title="Unduh berkas Excel">
+        <Button variant="glass" onClick={download} disabled={!siapUnduh} title="Unduh berkas Excel">
           <Download className="size-4" /> Unduh Kertas Kerja
         </Button>
         <Button
           variant="accent"
           onClick={unduhPok}
-          disabled={!ready || pokBusy}
+          disabled={!siapUnduh || pokBusy}
           title="Unduh PDF Rincian Kertas Kerja Satker"
         >
           {pokBusy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />} Unduh POK
@@ -301,7 +272,7 @@ export function ReviewClient({ usulanList }: { usulanList: ReviewUsulan[] }) {
                       className="px-3 py-12 text-center text-muted-foreground"
                     >
                       <Inbox className="mx-auto mb-2 size-6" />
-                      {gagalMuat
+                      {galat
                         ? "Rincian gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman ini."
                         : "Tahap ini belum memiliki rincian kertas kerja."}
                     </td>
@@ -358,7 +329,8 @@ const HURUF_POK: Partial<Record<string, string>> = {
   SUB_KOMPONEN: "italic",
 };
 
-function KKRowView({ r }: { r: KKRow }) {
+// memo: ribuan baris tidak digambar ulang saat hanya status tombol yang berubah.
+const KKRowView = React.memo(function KKRowView({ r }: { r: KKRow }) {
   return (
     <tr className={HURUF_POK[r.level]}>
       <td className="px-3 py-2">
@@ -399,7 +371,7 @@ function KKRowView({ r }: { r: KKRow }) {
       </td>
     </tr>
   );
-}
+});
 
 /* ── Ekspor XLSX (format Komposisi Anggaran, seperti file contoh) ──────────── */
 

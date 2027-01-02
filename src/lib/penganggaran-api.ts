@@ -5,7 +5,7 @@ import type { Level, UsulanStruktur } from "@/types/database";
 import { LEVEL_LABEL } from "@/lib/constants";
 import { refQueryFor, type RefQuery } from "@/lib/ref-query";
 import { remapSubtreeMerge, selaraskanDetail } from "@/lib/copy-subtree";
-import { fetchAllStruktur } from "@/lib/fetch-struktur";
+import { muatStruktur } from "@/lib/struktur";
 import { saringCari } from "@/lib/saring-cari";
 
 export { refQueryFor };
@@ -225,7 +225,7 @@ export async function pasteNode(
   rootId: string,
   newParentId: string,
 ): Promise<void> {
-  const rows = await fetchStruktur(usulanId);
+  const rows = await muatStruktur(usulanId);
   const rootUrutan = await nextUrutan(usulanId, newParentId);
   // Gunakan versi GABUNG: node struktural berkode sama di induk tujuan dipakai
   // ulang (mencegah pelanggaran uq_usulan_struktur_sibling_kode), detail tetap
@@ -310,12 +310,6 @@ export async function deleteUsulan(usulanId: string): Promise<void> {
     .delete()
     .eq("id", usulanId);
   if (error) throw error;
-}
-
-export async function fetchStruktur(
-  usulan_id: string,
-): Promise<UsulanStruktur[]> {
-  return fetchAllStruktur(sb(), usulan_id);
 }
 
 async function nextUrutan(

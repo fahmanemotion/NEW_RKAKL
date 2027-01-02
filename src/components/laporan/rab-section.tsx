@@ -158,7 +158,7 @@ function UnitCombo({
   );
 }
 
-export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
+export function RabSection({ rows, siap, ctx }: { rows: KKRow[]; siap: boolean; ctx: Ctx }) {
   const [mode, setMode] = React.useState<Mode>("SUB");
   const units = React.useMemo(
     () => (mode === "SUB" ? buildRabPerSubKomponen(rows) : buildRabPerKomponen(rows)),
@@ -326,6 +326,7 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
           <Button
             size="sm"
             variant="outline"
+            disabled={!siap}
             onClick={async () => {
               const XLSX = await loadXLSXStyle();
               setPreview({ html: buildRabPreviewHtml(XLSX, unit, ctx, signers), title: unit.sheetName, unit });
@@ -333,12 +334,12 @@ export function RabSection({ rows, ctx }: { rows: KKRow[]; ctx: Ctx }) {
           >
             <Eye className="size-4" /> Pratinjau
           </Button>
-          <Button size="sm" variant="outline" onClick={async () => { const XLSX = await loadXLSXStyle(); downloadOne(XLSX, unit, ctx, signers); }}>
+          <Button size="sm" variant="outline" disabled={!siap} onClick={async () => { const XLSX = await loadXLSXStyle(); downloadOne(XLSX, unit, ctx, signers); }}>
             <Download className="size-4" /> Unduh ini
           </Button>
           <Button
             size="sm"
-            disabled={zipping}
+            disabled={!siap || zipping}
             onClick={async () => {
               setZipping(true);
               try {
